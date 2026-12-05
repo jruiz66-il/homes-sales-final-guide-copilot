@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Four data-driven findings about sale prices across 18 college-town cities and 11 campus areas.">
-  <title>College-town home sales | Price report</title>
+  <meta name="description" content="Five data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
+  <title>College-town home sales | Data report</title>
   <link rel="icon" href="data:,">
   <script>
     (() => {
@@ -38,6 +38,9 @@
       --change-largest-decrease: #b13e4e;
       --change-other-increase: #176b87;
       --change-other-decrease: #7b8790;
+      --dom-slowest: #7043a0;
+      --dom-fastest: #b13e4e;
+      --dom-other: #176b87;
       --paper: #fff;
       --page-bg: #f3f6f7;
       --track: #edf2f4;
@@ -60,6 +63,9 @@
       --change-largest-decrease: #f08b97;
       --change-other-increase: #78cce4;
       --change-other-decrease: #a4b0b7;
+      --dom-slowest: #c09ce5;
+      --dom-fastest: #f08b97;
+      --dom-other: #78cce4;
       --paper: #1b2a33;
       --page-bg: #111b21;
       --track: #34444d;
@@ -146,6 +152,18 @@
     svg .change-largest-decrease { fill: var(--change-largest-decrease); }
     svg .change-other-increase { fill: var(--change-other-increase); }
     svg .change-other-decrease { fill: var(--change-other-decrease); }
+    svg.days-chart { min-width: 900px; }
+    svg .days-grid, svg .days-whisker, svg .days-cap { stroke: var(--line); }
+    svg .days-grid { stroke-width: 1; }
+    svg .days-whisker { stroke-width: 2; }
+    svg .days-cap { stroke-width: 2; }
+    svg .days-box { stroke-width: 1; }
+    svg .days-slowest { fill: var(--dom-slowest); stroke: var(--dom-slowest); }
+    svg .days-fastest { fill: var(--dom-fastest); stroke: var(--dom-fastest); }
+    svg .days-other { fill: var(--dom-other); stroke: var(--dom-other); }
+    svg .days-median { stroke: var(--paper); stroke-width: 4; }
+    svg .days-tick { fill: var(--muted); font-size: 11px; }
+    svg .days-axis-title { fill: var(--muted); font-size: 12px; font-weight: 650; }
     .table-toggle {
       margin-top: 20px;
       padding: 10px 14px;
@@ -198,11 +216,11 @@
   <div class="page">
     <header>
       <div class="header-top">
-        <p class="eyebrow">College-town home sales · Price report</p>
+        <p class="eyebrow">College-town home sales · Data report</p>
         <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
       </div>
-      <h1>What do sale prices tell us across college towns?</h1>
-      <p class="intro">Four comparisons of home sale prices across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
+      <h1>What do home sales tell us across college towns?</h1>
+      <p class="intro">Five comparisons of home sales across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
     </header>
     <main>
       <p id="load-status" class="status" role="status">Loading the home sales data…</p>
@@ -272,6 +290,28 @@
         </div>
         <p class="method-note">Sales are grouped by campus area using the dataset’s university field and by closing year using sale_date. Only sales within the valid price range are included; each campus area’s change is computed from its two annual medians.</p>
       </section>
+      <section id="q5" hidden>
+        <p class="section-kicker">Question 5</p>
+        <h2>For each campus area, what is the median days on market?</h2>
+        <h3 class="chart-heading">Days on market by campus area</h3>
+        <p class="chart-note">Each box spans the 25th to 75th percentiles; the thick line marks the median. Thin whiskers span the 10th to 90th percentiles. Median values are shown at the right.</p>
+        <div class="chart-wrap"><svg id="days-chart" class="days-chart"></svg></div>
+        <div class="rank-legend" aria-label="Days on market legend">
+          <span><i class="change-swatch largest-increase" aria-hidden="true"></i>Slowest (highest median)</span>
+          <span><i class="change-swatch largest-decrease" aria-hidden="true"></i>Fastest (lowest median)</span>
+          <span><i class="change-swatch other-increase" aria-hidden="true"></i>Other campus areas</span>
+        </div>
+        <p id="q5-answer" class="answer"></p>
+        <button id="days-table-toggle" class="table-toggle" type="button" aria-controls="days-table-wrap" aria-expanded="false">View these numbers as a table as well</button>
+        <div id="days-table-wrap" class="table-wrap" hidden>
+          <table>
+            <caption class="screen-reader-only">Days on market by campus area for sales with both listing and contract dates</caption>
+            <thead><tr><th scope="col">Campus area</th><th scope="col">Sales with both dates</th><th scope="col">10th percentile (days)</th><th scope="col">25th percentile (days)</th><th scope="col">Median (days)</th><th scope="col">75th percentile (days)</th><th scope="col">90th percentile (days)</th></tr></thead>
+            <tbody id="days-table"></tbody>
+          </table>
+        </div>
+        <p class="method-note">Days on market is contract_date minus list_date in calendar days. Only rows with both dates are included; a missing date is excluded, never treated as zero. Campus areas are grouped by university. Percentiles use linear interpolation between ordered observations.</p>
+      </section>
     </main>
     <footer>
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -303,6 +343,14 @@
       const expanded = changeTableToggle.getAttribute("aria-expanded") === "true";
       changeTableWrap.hidden = expanded;
       changeTableToggle.setAttribute("aria-expanded", String(!expanded));
+    });
+
+    const daysTableToggle = document.getElementById("days-table-toggle");
+    const daysTableWrap = document.getElementById("days-table-wrap");
+    daysTableToggle.addEventListener("click", () => {
+      const expanded = daysTableToggle.getAttribute("aria-expanded") === "true";
+      daysTableWrap.hidden = expanded;
+      daysTableToggle.setAttribute("aria-expanded", String(!expanded));
     });
 
     const DATA_URL = "data/college_town_home_sales.csv";
@@ -357,6 +405,31 @@
       return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
     }
 
+    function percentile(orderedValues, proportion) {
+      const position = (orderedValues.length - 1) * proportion;
+      const lowerIndex = Math.floor(position);
+      const upperIndex = Math.ceil(position);
+      const fraction = position - lowerIndex;
+      return orderedValues[lowerIndex] + (orderedValues[upperIndex] - orderedValues[lowerIndex]) * fraction;
+    }
+
+    function dateTimestamp(value, rowNumber, columnName) {
+      if (!value) return null;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        throw new Error(`The data file has an invalid ${columnName} on row ${rowNumber}.`);
+      }
+      const [year, month, day] = value.split("-").map(Number);
+      const timestamp = Date.UTC(year, month - 1, day);
+      const parsed = new Date(timestamp);
+      if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
+        throw new Error(`The data file has an invalid ${columnName} on row ${rowNumber}.`);
+      }
+      return timestamp;
+    }
+
+    const dayNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+    const formatDays = value => `${dayNumber.format(value)} ${value === 1 ? "day" : "days"}`;
+
     function buildAnalysisResults(text) {
       const rows = parseCSV(text.replace(/^\uFEFF/, ""));
       if (rows.length < 2) throw new Error("The data file has no sales to analyse.");
@@ -366,30 +439,42 @@
       const priceIndex = headers.indexOf("sale_price");
       const campusIndex = headers.indexOf("university");
       const saleDateIndex = headers.indexOf("sale_date");
-      if ([cityIndex, stateIndex, priceIndex, campusIndex, saleDateIndex].some(index => index < 0)) {
-        throw new Error("The data file is missing a required city, state, sale_price, university, or sale_date column.");
+      const listDateIndex = headers.indexOf("list_date");
+      const contractDateIndex = headers.indexOf("contract_date");
+      if ([cityIndex, stateIndex, priceIndex, campusIndex, saleDateIndex, listDateIndex, contractDateIndex].some(index => index < 0)) {
+        throw new Error("The data file is missing a required city, state, sale_price, university, sale_date, list_date, or contract_date column.");
       }
 
       const grouped = new Map();
       const campuses = new Map();
+      const daysByCampus = new Map();
       for (const [lineIndex, row] of rows.slice(1).entries()) {
         const city = row[cityIndex]?.trim();
         const state = row[stateIndex]?.trim();
         const campus = row[campusIndex]?.trim();
         const price = Number(row[priceIndex]);
         const saleDate = row[saleDateIndex]?.trim() ?? "";
+        const rowNumber = lineIndex + 2;
+        const listDate = row[listDateIndex]?.trim() ?? "";
+        const contractDate = row[contractDateIndex]?.trim() ?? "";
         if (!city || !state || !campus || !Number.isFinite(price)) {
-          throw new Error(`The data file has an invalid city, state, campus area, or sale price on row ${lineIndex + 2}.`);
+          throw new Error(`The data file has an invalid city, state, campus area, or sale price on row ${rowNumber}.`);
         }
         if (saleDate && !/^\d{4}-\d{2}-\d{2}$/.test(saleDate)) {
-          throw new Error(`The data file has an invalid sale date on row ${lineIndex + 2}.`);
+          throw new Error(`The data file has an invalid sale date on row ${rowNumber}.`);
         }
+        const listTimestamp = dateTimestamp(listDate, rowNumber, "list_date");
+        const contractTimestamp = dateTimestamp(contractDate, rowNumber, "contract_date");
         const name = `${city}, ${state}`;
         if (!grouped.has(name)) grouped.set(name, []);
         grouped.get(name).push(price);
         if (!campuses.has(campus)) campuses.set(campus, { states: new Set(), pricesByYear: { 2024: [], 2025: [] } });
         const campusResults = campuses.get(campus);
         campusResults.states.add(state);
+        if (listTimestamp !== null && contractTimestamp !== null) {
+          if (!daysByCampus.has(campus)) daysByCampus.set(campus, []);
+          daysByCampus.get(campus).push((contractTimestamp - listTimestamp) / 86400000);
+        }
         const year = saleDate.slice(0, 4);
         if ((year === "2024" || year === "2025") && price >= PRICE_MIN && price <= PRICE_MAX) {
           campusResults.pricesByYear[year].push(price);
@@ -430,7 +515,22 @@
           changePercent: (median2025 - median2024) / median2024 * 100
         };
       });
-      return { cityResults, campusResults };
+      const daysOnMarketResults = [...campuses.keys()].map(campus => {
+        const orderedDays = [...(daysByCampus.get(campus) ?? [])].sort((a, b) => a - b);
+        if (!orderedDays.length) {
+          throw new Error(`${campus} has no sales with both listing and contract dates.`);
+        }
+        return {
+          campus,
+          sales: orderedDays.length,
+          p10: percentile(orderedDays, 0.1),
+          q1: percentile(orderedDays, 0.25),
+          median: percentile(orderedDays, 0.5),
+          q3: percentile(orderedDays, 0.75),
+          p90: percentile(orderedDays, 0.9)
+        };
+      });
+      return { cityResults, campusResults, daysOnMarketResults };
     }
 
     function svgElement(tag, attributes = {}, text = "") {
@@ -557,8 +657,61 @@
       }
     }
 
+    function drawDaysBoxPlot(svg, results, slowest, fastest) {
+      const width = 1280;
+      const top = 36;
+      const rowHeight = 38;
+      const labelX = 370;
+      const plotStart = 400;
+      const plotWidth = 640;
+      const plotEnd = plotStart + plotWidth;
+      const axisY = top + results.length * rowHeight + 4;
+      const height = axisY + 45;
+      const axisMin = Math.min(0, Math.floor(Math.min(...results.map(result => result.p10)) / 10) * 10);
+      const axisMax = Math.max(10, Math.ceil(Math.max(...results.map(result => result.p90)) / 10) * 10);
+      const axisRange = axisMax - axisMin || 1;
+      const x = value => plotStart + ((value - axisMin) / axisRange) * plotWidth;
+      svg.replaceChildren();
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Box plot of days from listing to contract by campus area. Boxes show the 25th to 75th percentiles, lines show the 10th to 90th percentiles, and thick marks show medians.");
+      svg.append(svgElement("title", {}, "Days on market by campus area"));
+      svg.append(svgElement("desc", {}, results.map(result =>
+        `${result.campus}: median ${formatDays(result.median)}, middle 50 percent from ${formatDays(result.q1)} to ${formatDays(result.q3)}, 10th to 90th percentile from ${formatDays(result.p10)} to ${formatDays(result.p90)}.`
+      ).join(" ")));
+
+      const tickCount = 4;
+      for (let tick = 0; tick <= tickCount; tick += 1) {
+        const value = axisMin + axisRange * tick / tickCount;
+        const tickX = x(value);
+        svg.append(svgElement("line", { x1: tickX, y1: top - 8, x2: tickX, y2: axisY - 5, class: "days-grid" }));
+        svg.append(svgElement("text", { x: tickX, y: axisY + 14, "text-anchor": "middle", class: "days-tick" }, dayNumber.format(value)));
+      }
+
+      results.forEach((result, index) => {
+        const centerY = top + index * rowHeight + rowHeight / 2;
+        const isSlowest = result.median === slowest.median;
+        const isFastest = result.median === fastest.median;
+        const colorClass = isSlowest ? "days-slowest" : isFastest ? "days-fastest" : "days-other";
+        const lowerX = x(result.p10);
+        const upperX = x(result.p90);
+        const q1X = x(result.q1);
+        const q3X = x(result.q3);
+        const medianX = x(result.median);
+        svg.append(svgElement("text", { x: labelX, y: centerY + 4, "text-anchor": "end", class: "city-label" }, result.campus));
+        svg.append(svgElement("line", { x1: lowerX, y1: centerY, x2: upperX, y2: centerY, class: "days-whisker" }));
+        svg.append(svgElement("line", { x1: lowerX, y1: centerY - 6, x2: lowerX, y2: centerY + 6, class: "days-cap" }));
+        svg.append(svgElement("line", { x1: upperX, y1: centerY - 6, x2: upperX, y2: centerY + 6, class: "days-cap" }));
+        svg.append(svgElement("rect", { x: q1X, y: centerY - 8, width: Math.max(1, q3X - q1X), height: 16, rx: 2, class: `days-box ${colorClass}` }));
+        svg.append(svgElement("line", { x1: medianX, y1: centerY - 9, x2: medianX, y2: centerY + 9, class: "days-median" }));
+        svg.append(svgElement("text", { x: plotEnd + 16, y: centerY + 4, class: "metric-label" }, formatDays(result.median)));
+      });
+
+      svg.append(svgElement("text", { x: plotStart + plotWidth / 2, y: height - 5, "text-anchor": "middle", class: "days-axis-title" }, "Days from listing to contract"));
+    }
+
     function render(analysis) {
-      const { cityResults, campusResults } = analysis;
+      const { cityResults, campusResults, daysOnMarketResults } = analysis;
       const results = cityResults;
       const medianRanked = results.filter(result => result.validMedian !== null)
         .sort((a, b) => b.validMedian - a.validMedian || a.city.localeCompare(b.city));
@@ -693,11 +846,47 @@
         changeTable.append(row);
       }
 
+      const daysRanked = [...daysOnMarketResults].sort((a, b) => b.median - a.median || a.campus.localeCompare(b.campus));
+      const slowest = daysRanked[0];
+      const fastest = daysRanked[daysRanked.length - 1];
+      drawDaysBoxPlot(document.getElementById("days-chart"), daysRanked, slowest, fastest);
+      const slowestAreas = daysRanked.filter(result => result.median === slowest.median);
+      const fastestAreas = daysRanked.filter(result => result.median === fastest.median);
+      const campusNames = areas => {
+        const names = areas.map(result => result.campus);
+        return names.length > 1 ? `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}` : names[0];
+      };
+      const fastestDescription = fastestAreas.length > 1
+        ? `shared by ${campusNames(fastestAreas)}`
+        : `at ${fastest.campus}`;
+      document.getElementById("q5-answer").textContent =
+        `Slowest: ${campusNames(slowestAreas)}, with the highest median of ${formatDays(slowest.median)}. Fastest: the lowest median of ${formatDays(fastest.median)} is ${fastestDescription}. The chart shows the median for every campus area.`;
+      const daysTable = document.getElementById("days-table");
+      for (const result of daysRanked) {
+        const row = document.createElement("tr");
+        const values = [
+          result.campus,
+          result.sales.toLocaleString("en-US"),
+          dayNumber.format(result.p10),
+          dayNumber.format(result.q1),
+          dayNumber.format(result.median),
+          dayNumber.format(result.q3),
+          dayNumber.format(result.p90)
+        ];
+        for (const value of values) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        daysTable.append(row);
+      }
+
       document.getElementById("load-status").hidden = true;
       document.getElementById("q1").hidden = false;
       document.getElementById("q2").hidden = false;
       document.getElementById("q3").hidden = false;
       document.getElementById("q4").hidden = false;
+      document.getElementById("q5").hidden = false;
     }
 
     fetch(DATA_URL)
