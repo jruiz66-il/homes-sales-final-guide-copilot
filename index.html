@@ -6,12 +6,24 @@
   <meta name="description" content="Two data-driven findings about sale prices across 18 college-town cities.">
   <title>College-town home sales | Price report</title>
   <link rel="icon" href="data:,">
+  <script>
+    (() => {
+      let theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      try {
+        const savedTheme = localStorage.getItem("home-sales-theme");
+        if (savedTheme === "light" || savedTheme === "dark") theme = savedTheme;
+      } catch (error) {
+        console.warn("Unable to read the saved theme preference.", error);
+      }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
   <style>
     :root {
       color-scheme: light;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       color: #172a3a;
-      background: #f3f6f7;
+      background: var(--page-bg);
       font-synthesis: none;
       text-rendering: optimizeLegibility;
       --ink: #172a3a;
@@ -20,13 +32,50 @@
       --blue: #176b87;
       --teal: #168577;
       --paper: #fff;
+      --page-bg: #f3f6f7;
+      --track: #edf2f4;
+      --table-head: #f4f8f9;
+      --status-bg: #fff4e5;
+      --status-ink: #754d11;
+      --card-shadow: 0 8px 28px rgb(23 42 58 / 4%);
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #e8f0f3;
+      --muted: #b4c3cb;
+      --line: #354750;
+      --blue: #78cce4;
+      --teal: #69d3b8;
+      --paper: #1b2a33;
+      --page-bg: #111b21;
+      --track: #34444d;
+      --table-head: #22333d;
+      --status-bg: #49391e;
+      --status-ink: #ffe0a6;
+      --card-shadow: 0 8px 28px rgb(0 0 0 / 18%);
     }
     * { box-sizing: border-box; }
-    body { margin: 0; line-height: 1.55; }
+    body { margin: 0; color: var(--ink); background: var(--page-bg); line-height: 1.55; }
     .page { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
     header { padding: 48px 0 34px; }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    .header-top .eyebrow { margin: 0; }
+    .theme-toggle {
+      flex: 0 0 auto;
+      padding: 9px 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink);
+      background: var(--paper);
+      font: inherit;
+      font-size: .88rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .theme-toggle:hover { background: var(--track); }
+    .theme-toggle:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
     .eyebrow {
-      margin: 0 0 8px;
+      margin: 0;
       color: var(--blue);
       font-size: .76rem;
       font-weight: 750;
@@ -42,7 +91,7 @@
       border: 1px solid var(--line);
       border-radius: 18px;
       background: var(--paper);
-      box-shadow: 0 8px 28px rgb(23 42 58 / 4%);
+      box-shadow: var(--card-shadow);
     }
     .section-kicker { margin: 0 0 4px; color: var(--blue); font-size: .78rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
     h2 { margin: 0; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.2; letter-spacing: -.025em; }
@@ -56,24 +105,25 @@
     svg text { fill: var(--ink); font-family: inherit; font-size: 13px; }
     svg .city-label { font-size: 12px; }
     svg .metric-label { font-size: 12px; font-weight: 700; }
-    svg .track { fill: #edf2f4; }
+    svg .track { fill: var(--track); }
     svg .bar-median { fill: var(--blue); }
     svg .bar-gap { fill: var(--teal); }
     .table-wrap { margin-top: 20px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     th, td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-    th { background: #f4f8f9; color: var(--muted); font-size: .76rem; letter-spacing: .04em; text-transform: uppercase; }
+    th { background: var(--table-head); color: var(--muted); font-size: .76rem; letter-spacing: .04em; text-transform: uppercase; }
     th:first-child, td:first-child { text-align: left; }
     tbody tr:last-child td { border-bottom: 0; }
     tbody tr:first-child td { font-weight: 700; }
     .method-note { margin: 18px 0 0; }
-    .status { padding: 18px 20px; border-radius: 10px; background: #fff4e5; color: #754d11; }
+    .status { padding: 18px 20px; border-radius: 10px; background: var(--status-bg); color: var(--status-ink); }
     .status[hidden] { display: none; }
     footer { padding: 0 0 36px; color: var(--muted); font-size: .82rem; }
     footer p { margin: 5px 0; }
     @media (max-width: 600px) {
       .page { width: min(100% - 24px, 1120px); }
       header { padding-top: 32px; }
+      .header-top { align-items: flex-start; gap: 10px; margin-bottom: 24px; }
       section { border-radius: 13px; }
       th, td { padding: 9px 10px; }
     }
@@ -82,7 +132,10 @@
 <body>
   <div class="page">
     <header>
-      <p class="eyebrow">College-town home sales · Price report</p>
+      <div class="header-top">
+        <p class="eyebrow">College-town home sales · Price report</p>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
+      </div>
       <h1>What do sale prices tell us across college towns?</h1>
       <p class="intro">Two comparisons of sale prices across 18 cities and towns, calculated from every row in the dataset.</p>
     </header>
@@ -118,6 +171,24 @@
     </footer>
   </div>
   <script>
+    const themeToggle = document.getElementById("theme-toggle");
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
+      try {
+        localStorage.setItem("home-sales-theme", theme);
+      } catch (error) {
+        console.warn("Unable to save the theme preference.", error);
+      }
+    }
+
+    themeToggle.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "dark"));
+    themeToggle.addEventListener("click", () => {
+      const currentTheme = document.documentElement.dataset.theme;
+      setTheme(currentTheme === "dark" ? "light" : "dark");
+    });
+
     const DATA_URL = "data/college_town_home_sales.csv";
     const PRICE_MIN = 10000;
     const PRICE_MAX = 5000000;
