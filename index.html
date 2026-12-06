@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Five data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
+  <meta name="description" content="Six data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
   <title>College-town home sales | Data report</title>
   <link rel="icon" href="data:,">
   <script>
@@ -164,6 +164,18 @@
     svg .days-median { stroke: var(--paper); stroke-width: 4; }
     svg .days-tick { fill: var(--muted); font-size: 11px; }
     svg .days-axis-title { fill: var(--muted); font-size: 12px; font-weight: 650; }
+    svg.tax-chart { min-width: 1000px; }
+    svg .tax-grid { stroke: var(--line); stroke-width: 1; }
+    svg .tax-tick { fill: var(--muted); font-size: 11px; }
+    svg .tax-axis-title { fill: var(--muted); font-size: 12px; font-weight: 650; }
+    svg .tax-point { stroke: var(--paper); stroke-width: 2; }
+    svg .tax-highest { fill: var(--dom-slowest); }
+    svg .tax-lowest { fill: var(--dom-fastest); }
+    svg .tax-other { fill: var(--dom-other); }
+    .tax-swatch { width: 12px; height: 12px; border-radius: 50%; }
+    .tax-swatch.highest { background: var(--dom-slowest); }
+    .tax-swatch.lowest { background: var(--dom-fastest); }
+    .tax-swatch.other { background: var(--dom-other); }
     .table-toggle {
       margin-top: 20px;
       padding: 10px 14px;
@@ -220,7 +232,7 @@
         <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
       </div>
       <h1>What do home sales tell us across college towns?</h1>
-      <p class="intro">Five comparisons of home sales across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
+      <p class="intro">Six comparisons of home sales across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
     </header>
     <main>
       <p id="load-status" class="status" role="status">Loading the home sales data…</p>
@@ -312,6 +324,28 @@
         </div>
         <p class="method-note">Days on market is contract_date minus list_date in calendar days. Only rows with both dates are included; a missing date is excluded, never treated as zero. Campus areas are grouped by university. Percentiles use linear interpolation between ordered observations.</p>
       </section>
+      <section id="q6" hidden>
+        <p class="section-kicker">Question 6</p>
+        <h2>For each campus area, what is annual property tax as a share of total sale price?</h2>
+        <h3 class="chart-heading">Annual property tax as a percent of sale price</h3>
+        <p class="chart-note">Each dot shows the campus area's total annual property tax divided by its total sale price, using only qualifying sales.</p>
+        <div class="chart-wrap"><svg id="tax-chart" class="tax-chart"></svg></div>
+        <div class="rank-legend" aria-label="Property tax burden legend">
+          <span><i class="tax-swatch highest" aria-hidden="true"></i>Highest burden</span>
+          <span><i class="tax-swatch lowest" aria-hidden="true"></i>Lowest burden</span>
+          <span><i class="tax-swatch other" aria-hidden="true"></i>Other campus areas</span>
+        </div>
+        <p id="q6-answer" class="answer"></p>
+        <button id="tax-table-toggle" class="table-toggle" type="button" aria-controls="tax-table-wrap" aria-expanded="false">View these numbers as a table as well</button>
+        <div id="tax-table-wrap" class="table-wrap" hidden>
+          <table>
+            <caption class="screen-reader-only">Annual property tax burden by campus area</caption>
+            <thead><tr><th scope="col">Campus area</th><th scope="col">Qualifying sales</th><th scope="col">Total annual property tax</th><th scope="col">Total sale price</th><th scope="col">Tax as percent of sale price</th></tr></thead>
+            <tbody id="tax-table"></tbody>
+          </table>
+        </div>
+        <p class="method-note">A sale qualifies when sale_price is $10,000–$5,000,000 inclusive, tax_annual_amount is greater than $0, and tax_annual_amount is less than 10% of sale_price. For each campus area, the reported percent is the sum of qualifying annual taxes divided by the sum of qualifying sale prices, multiplied by 100. Campus areas are grouped by the dataset's university field.</p>
+      </section>
     </main>
     <footer>
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -351,6 +385,14 @@
       const expanded = daysTableToggle.getAttribute("aria-expanded") === "true";
       daysTableWrap.hidden = expanded;
       daysTableToggle.setAttribute("aria-expanded", String(!expanded));
+    });
+
+    const taxTableToggle = document.getElementById("tax-table-toggle");
+    const taxTableWrap = document.getElementById("tax-table-wrap");
+    taxTableToggle.addEventListener("click", () => {
+      const expanded = taxTableToggle.getAttribute("aria-expanded") === "true";
+      taxTableWrap.hidden = expanded;
+      taxTableToggle.setAttribute("aria-expanded", String(!expanded));
     });
 
     const DATA_URL = "data/college_town_home_sales.csv";
@@ -438,11 +480,12 @@
       const stateIndex = headers.indexOf("state");
       const priceIndex = headers.indexOf("sale_price");
       const campusIndex = headers.indexOf("university");
+      const taxIndex = headers.indexOf("tax_annual_amount");
       const saleDateIndex = headers.indexOf("sale_date");
       const listDateIndex = headers.indexOf("list_date");
       const contractDateIndex = headers.indexOf("contract_date");
-      if ([cityIndex, stateIndex, priceIndex, campusIndex, saleDateIndex, listDateIndex, contractDateIndex].some(index => index < 0)) {
-        throw new Error("The data file is missing a required city, state, sale_price, university, sale_date, list_date, or contract_date column.");
+      if ([cityIndex, stateIndex, priceIndex, campusIndex, taxIndex, saleDateIndex, listDateIndex, contractDateIndex].some(index => index < 0)) {
+        throw new Error("The data file is missing a required city, state, sale_price, tax_annual_amount, university, sale_date, list_date, or contract_date column.");
       }
 
       const grouped = new Map();
@@ -468,9 +511,24 @@
         const name = `${city}, ${state}`;
         if (!grouped.has(name)) grouped.set(name, []);
         grouped.get(name).push(price);
-        if (!campuses.has(campus)) campuses.set(campus, { states: new Set(), pricesByYear: { 2024: [], 2025: [] } });
+        if (!campuses.has(campus)) campuses.set(campus, {
+          states: new Set(),
+          pricesByYear: { 2024: [], 2025: [] },
+          taxSales: 0,
+          totalTax: 0,
+          totalTaxablePrice: 0
+        });
         const campusResults = campuses.get(campus);
         campusResults.states.add(state);
+        const tax = Number(row[taxIndex]);
+        if (!Number.isFinite(tax)) {
+          throw new Error(`The data file has an invalid annual property tax on row ${rowNumber}.`);
+        }
+        if (price >= PRICE_MIN && price <= PRICE_MAX && tax > 0 && tax < price * 0.1) {
+          campusResults.taxSales += 1;
+          campusResults.totalTax += tax;
+          campusResults.totalTaxablePrice += price;
+        }
         if (listTimestamp !== null && contractTimestamp !== null) {
           if (!daysByCampus.has(campus)) daysByCampus.set(campus, []);
           daysByCampus.get(campus).push((contractTimestamp - listTimestamp) / 86400000);
@@ -500,6 +558,9 @@
       const campusResults = [...campuses].map(([campus, group]) => {
         const prices2024 = group.pricesByYear[2024];
         const prices2025 = group.pricesByYear[2025];
+        if (!group.totalTaxablePrice) {
+          throw new Error(`${campus} has no qualifying sales for the annual property tax comparison.`);
+        }
         if (!prices2024.length || !prices2025.length) {
           throw new Error(`${campus} does not have valid-price sales in both 2024 and 2025.`);
         }
@@ -508,6 +569,10 @@
         return {
           campus,
           state: [...group.states].sort().join(", "),
+          qualifyingTaxSales: group.taxSales,
+          totalAnnualTax: group.totalTax,
+          totalTaxablePrice: group.totalTaxablePrice,
+          taxBurdenPercent: group.totalTax / group.totalTaxablePrice * 100,
           median2024,
           median2025,
           sales2024: prices2024.length,
@@ -710,6 +775,48 @@
       svg.append(svgElement("text", { x: plotStart + plotWidth / 2, y: height - 5, "text-anchor": "middle", class: "days-axis-title" }, "Days from listing to contract"));
     }
 
+    function drawTaxDotChart(svg, results, highest, lowest) {
+      const width = 1200;
+      const top = 32;
+      const rowHeight = 36;
+      const labelX = 440;
+      const plotStart = 460;
+      const plotWidth = 560;
+      const plotEnd = plotStart + plotWidth;
+      const axisY = top + results.length * rowHeight + 4;
+      const height = axisY + 45;
+      const maxRate = Math.max(...results.map(result => result.taxBurdenPercent));
+      const axisMax = Math.max(0.5, Math.ceil(maxRate * 2) / 2);
+      const x = value => plotStart + value / axisMax * plotWidth;
+      svg.replaceChildren();
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Dot chart of total annual property tax as a percent of total sale price by campus area, sorted from highest to lowest.");
+      svg.append(svgElement("title", {}, "Annual property tax burden by campus area"));
+      svg.append(svgElement("desc", {}, results.map(result =>
+        `${result.campus}: ${percent.format(result.taxBurdenPercent)} percent across ${result.qualifyingTaxSales.toLocaleString("en-US")} qualifying sales.`
+      ).join(" ")));
+
+      const tickCount = 4;
+      for (let tick = 0; tick <= tickCount; tick += 1) {
+        const value = axisMax * tick / tickCount;
+        const tickX = x(value);
+        svg.append(svgElement("line", { x1: tickX, y1: top - 8, x2: tickX, y2: axisY - 5, class: "tax-grid" }));
+        svg.append(svgElement("text", { x: tickX, y: axisY + 14, "text-anchor": "middle", class: "tax-tick" }, value === 0 ? "0%" : `${percent.format(value)}%`));
+      }
+
+      results.forEach((result, index) => {
+        const centerY = top + index * rowHeight + rowHeight / 2;
+        const colorClass = result === highest ? "tax-highest" : result === lowest ? "tax-lowest" : "tax-other";
+        const dotX = x(result.taxBurdenPercent);
+        svg.append(svgElement("text", { x: labelX, y: centerY + 4, "text-anchor": "end", class: "city-label" }, result.campus));
+        svg.append(svgElement("circle", { cx: dotX, cy: centerY, r: 7, class: `tax-point ${colorClass}` }));
+        svg.append(svgElement("text", { x: plotEnd + 14, y: centerY + 4, class: "metric-label" }, `${percent.format(result.taxBurdenPercent)}%`));
+      });
+
+      svg.append(svgElement("text", { x: plotStart + plotWidth / 2, y: height - 5, "text-anchor": "middle", class: "tax-axis-title" }, "Total annual property tax ÷ total sale price"));
+    }
+
     function render(analysis) {
       const { cityResults, campusResults, daysOnMarketResults } = analysis;
       const results = cityResults;
@@ -881,12 +988,46 @@
         daysTable.append(row);
       }
 
+      const taxBurdenRanked = [...campusResults].sort((a, b) => b.taxBurdenPercent - a.taxBurdenPercent || a.campus.localeCompare(b.campus));
+      const highestTaxBurden = taxBurdenRanked[0];
+      const lowestTaxBurden = taxBurdenRanked[taxBurdenRanked.length - 1];
+      drawTaxDotChart(document.getElementById("tax-chart"), taxBurdenRanked, highestTaxBurden, lowestTaxBurden);
+      const q6Answer = document.getElementById("q6-answer");
+      const highestTaxArea = document.createElement("strong");
+      highestTaxArea.textContent = highestTaxBurden.campus;
+      const lowestTaxArea = document.createElement("strong");
+      lowestTaxArea.textContent = lowestTaxBurden.campus;
+      q6Answer.replaceChildren(
+        highestTaxArea,
+        document.createTextNode(` has the highest tax burden at ${percent.format(highestTaxBurden.taxBurdenPercent)}% of total sale price. `),
+        lowestTaxArea,
+        document.createTextNode(` has the lowest at ${percent.format(lowestTaxBurden.taxBurdenPercent)}%.`)
+      );
+      const taxTable = document.getElementById("tax-table");
+      for (const result of taxBurdenRanked) {
+        const row = document.createElement("tr");
+        const values = [
+          result.campus,
+          result.qualifyingTaxSales.toLocaleString("en-US"),
+          currency.format(result.totalAnnualTax),
+          currency.format(result.totalTaxablePrice),
+          `${percent.format(result.taxBurdenPercent)}%`
+        ];
+        for (const value of values) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        taxTable.append(row);
+      }
+
       document.getElementById("load-status").hidden = true;
       document.getElementById("q1").hidden = false;
       document.getElementById("q2").hidden = false;
       document.getElementById("q3").hidden = false;
       document.getElementById("q4").hidden = false;
       document.getElementById("q5").hidden = false;
+      document.getElementById("q6").hidden = false;
     }
 
     fetch(DATA_URL)
