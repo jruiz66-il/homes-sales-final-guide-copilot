@@ -109,3 +109,24 @@ When you are done, commit the changes and open a pull request into main."
   ```
 - **Agent produced:** Added Q9 with dynamic city/year selectors, twelve monthly bars (busiest month in blue), a monthly answer, and a table toggle. Monthly counts use rows with valid `sale_date` values and do not filter by sale price.
 - **Checked or changed:** Independently counted CSV rows and verified the chart, answer, and table for Gainesville, FL in 2025 and Davis, CA in 2023, including January and February zero-count months. Gainesville's 2025 total includes five sales outside the $10,000–$5,000,000 range. Confirmed 18 city options, four available years, dynamic table/chart updates, JavaScript syntax, and no browser console errors.
+
+## 2026-12-06: Median campus distance by budget and bedrooms
+
+- **Asked:** "Read AGENTS.md first. My report page is already on main. Q10. For a selected campus area, maximum budget, and minimum number of bedrooms, what is the median distance to campus (miles_to_campus), and how many sales meet the conditions?
+
+Requirements:
+
+Allow visitors to select a campus area.
+
+Allow visitors to enter any maximum budget.
+
+Allow visitors to enter a minimum bedroom count.
+After the user is finished writing these 3 commands the visualization and answer should change by itself
+Calculate the median miles_to_campus for matching sales.
+
+Display the number of sales meeting the conditions.
+
+For Q10, apply the valid sale-price rule of $10,000 to $5,000,000, inclusive, and ensure the maximum budget includes its endpoint.There should also be a histogram chart for the Distance to campus for matching homes near illinois
+When you are done, commit the changes and open a pull request into main."
+- **Agent produced:** Added Q10 with automatic campus, maximum-budget, and minimum-bedroom filters; a computed matching-sales count and median miles to campus; and a one-mile-bin histogram. Illinois is the default campus, and the valid sale-price and user-budget endpoints are inclusive.
+- **Checked or changed:** Independently recalculated Q10 from the CSV: the default Illinois selection has 3,663 qualifying sales and a 2.8-mile median; Illinois with a $250,000 budget and at least 3 bedrooms has 1,502 sales and a 2.7-mile median; Purdue with those filters has 1,218 sales and a 3.4-mile median. In the browser, each input changed the answer and histogram, the chart's 16 bins summed to the displayed count, a zero-budget selection showed zero matches, and the $250,000 endpoint included 36 more qualifying sales than a $249,999.99 budget. Confirmed JavaScript syntax, unique IDs, clean `git diff --check`, and no browser console errors.
