@@ -37,3 +37,24 @@ Identify the campus area with the highest tax burden and the one with the lowest
 When you are done, commit the changes and open a pull request into main."
 - **Agent produced:** Added Q6 with an accessible dot chart, a computed high/low answer, and a toggleable table of qualifying sale counts and summed taxes/prices. All figures are calculated in the browser from the CSV using the requested filters.
 - **Checked or changed:** Independently recalculated the campus aggregates from the CSV. University of Illinois Urbana-Champaign has the highest burden (1.9298%); Purdue University has the lowest (0.6301%). The browser rendered 11 dots and 11 table rows; the table toggle expanded and collapsed, and the console reported no errors. JavaScript syntax and `git diff --check` passed.
+
+## 2026-12-06: City median prices by bedroom count
+
+- **Asked:**
+  ```text
+  Read AGENTS.md first. My report page is already on main. Q7. For a selected number of bedrooms (exactly that number), which city has the lowest median sale price? Show every city's median sale price and number of sales for that bedroom count.
+
+  Requirements:
+
+  Allow visitors to select an exact bedroom count. There should be an option where the user can click a drop down box and be able to change the amount of bedrooms abd the date thus should then change.
+
+  Calculate the median sale price for each city using only sales with that exact bedroom count.
+
+  Show the number of sales used for each city.
+
+  Identify the city with the lowest median sale price. Based on when the user changes the amout of bedrooms the types of answers should also change and the visualization following should also change. The visualization should be a bar chart Following with the visualization, I also want you to include a written answer following the visualization and answer the question as well. The answer should answer the main question. Additionally, the users should have the option to view the information in a table as well. Where there should be a button labeled “View these numbers as a table as well”
+
+  When you are done, commit the changes and open a pull request into main.
+  ```
+- **Agent produced:** Added Q7 with an exact-bedroom selector, city median-price bars and counts, a lowest-price answer, and a table that updates with the selection. It uses the report's $10,000–$5,000,000 valid-price range and lists cities with zero qualifying sales in the table.
+- **Checked or changed:** Independently computed medians from the CSV and verified the displayed lowest results for 1, 2, 3, and 34 bedrooms. In the browser, changing the selector updated the answer, chart, and 18-row table; cities without one-bedroom sales appeared with zero counts. JavaScript syntax, unique IDs, `git diff --check`, and the browser console passed.
