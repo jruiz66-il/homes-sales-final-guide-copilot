@@ -31,6 +31,7 @@
       --line: #dce5e8;
       --blue: #176b87;
       --teal: #168577;
+      --median-highlight: #bd5b13;
       --rank-up: #176b87;
       --rank-down: #16803c;
       --rank-same: #7b8790;
@@ -56,6 +57,7 @@
       --line: #354750;
       --blue: #78cce4;
       --teal: #69d3b8;
+      --median-highlight: #ffb36b;
       --rank-up: #78cce4;
       --rank-down: #76d18b;
       --rank-same: #a4b0b7;
@@ -128,6 +130,11 @@
     svg .track { fill: var(--track); }
     svg .bar-median { fill: var(--blue); }
     svg .bar-gap { fill: var(--teal); }
+    svg .bar-highlight { fill: var(--median-highlight); }
+    svg .city-label-highlight { fill: var(--median-highlight); font-weight: 750; }
+    .chart-legend { margin: 12px 0 0; color: var(--muted); font-size: .88rem; }
+    .chart-legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .median-highlight-swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--median-highlight); }
     svg.slope-chart { min-width: 820px; }
     svg .rank-line { fill: none; stroke-width: 2.5; }
     svg .rank-point { stroke: var(--paper); stroke-width: 2; }
@@ -331,6 +338,7 @@
         <h3 class="chart-heading">Median sale price by city</h3>
         <p class="chart-note">Valid prices only: $10,000–$5,000,000, inclusive. Bars are scaled to the highest city median.</p>
         <div class="chart-wrap"><svg id="median-chart"></svg></div>
+        <p class="chart-legend"><span><i class="median-highlight-swatch" aria-hidden="true"></i>Highest median</span></p>
       </section>
       <section id="q2" hidden>
         <p class="section-kicker">Question 2</p>
@@ -885,7 +893,7 @@
       return element;
     }
 
-    function drawBars(svg, results, valueKey, formatter, barClass, description) {
+    function drawBars(svg, results, valueKey, formatter, barClass, description, highlightResult = null) {
       const width = 1000;
       const rowHeight = 32;
       const top = 14;
@@ -903,10 +911,11 @@
       results.forEach((result, index) => {
         const y = top + index * rowHeight;
         const amount = result[valueKey];
+        const isHighlighted = result === highlightResult;
         const length = Math.max(2, amount / maxValue * barWidth);
-        svg.append(svgElement("text", { x: labelX - 12, y: y + 15, "text-anchor": "end", class: "city-label" }, result.city));
+        svg.append(svgElement("text", { x: labelX - 12, y: y + 15, "text-anchor": "end", class: isHighlighted ? "city-label city-label-highlight" : "city-label" }, result.city));
         svg.append(svgElement("rect", { x: labelX, y: y + 3, width: barWidth, height: 15, rx: 4, class: "track" }));
-        svg.append(svgElement("rect", { x: labelX, y: y + 3, width: length, height: 15, rx: 4, class: barClass }));
+        svg.append(svgElement("rect", { x: labelX, y: y + 3, width: length, height: 15, rx: 4, class: isHighlighted ? `${barClass} bar-highlight` : barClass }));
         svg.append(svgElement("text", { x: labelX + barWidth + 13, y: y + 15, class: "metric-label" }, formatter(amount)));
       });
     }
@@ -1330,7 +1339,8 @@
         "validMedian",
         value => currency.format(value),
         "bar-median",
-        "Median valid sale price for each city, sorted from highest to lowest"
+        "Median valid sale price for each city, sorted from highest to lowest",
+        winner
       );
       drawBars(
         document.getElementById("gap-chart"),
