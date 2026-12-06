@@ -84,3 +84,28 @@ When you are done, commit the changes and open a pull request into main."
   ```
 - **Agent produced:** Added Q8 with editable price inputs, a per-city days-on-market dot chart and counts, a shortest-median answer, and a table toggle. Filters include both entered endpoints while capping eligible prices at $10,000–$5,000,000 and excluding rows missing either date.
 - **Checked or changed:** Independently recomputed all 18 city medians and counts from the CSV (28,028 qualifying dated sales); the browser output matched. Verified that a $1,000,000–$1,000,000 range includes that endpoint, a maximum above $5 million returns the same results as the cap, an out-of-scope range returns no sales, the table toggles, and the browser console is clean.
+
+## 2026-12-06: Monthly sales by city and year
+
+- **Asked:**
+  ```text
+  Read AGENTS.md first. My report page is already on main. Each question must have its own section with user inputs, a written answer, and a chart. Both the written answer and chart must update dynamically whenever the visitor changes the inputs.
+
+  Q9. For a selected city and year, how many sales were recorded in each month, January to December? Use all rows with a sale date. Identify the month with the most sales.
+
+  Requirements:
+
+  Allow visitors to select a city and year.
+
+  Show all twelve months, including months with zero sales.
+
+  Count sales using all rows with a valid sale_date.
+
+  Do not apply the $10,000–$5,000,000 price rule to Q9.
+
+  Identify the month with the highest number of sales. There should be a drop-down for every unique city and then there should also be a drop down for evert available drink. the user should be able to click any combination and there should be a bar chart that updates based on the user choices. The busiest month should be hughlighted in a blue color aas well. The y axis of the visualization should be sales and then the x axis should be the Month of sale with the year that the user picks. Additionally, the title of the bar graph should be "Sales recorded each month in whatever location users picks following with the year. Following with the visualization, I also want you to include a written answer following the visualization and answer the question as well based on the inputs that the user picks and the answer should be based on what the visualization shows. The answer should answer the main question. Additionally, the users should have the option to view the information in a table as well. Where there should be a button labeled “View these numbers as a table as well”
+
+  When you are done, commit the changes and open a pull request into main.
+  ```
+- **Agent produced:** Added Q9 with dynamic city/year selectors, twelve monthly bars (busiest month in blue), a monthly answer, and a table toggle. Monthly counts use rows with valid `sale_date` values and do not filter by sale price.
+- **Checked or changed:** Independently counted CSV rows and verified the chart, answer, and table for Gainesville, FL in 2025 and Davis, CA in 2023, including January and February zero-count months. Gainesville's 2025 total includes five sales outside the $10,000–$5,000,000 range. Confirmed 18 city options, four available years, dynamic table/chart updates, JavaScript syntax, and no browser console errors.
