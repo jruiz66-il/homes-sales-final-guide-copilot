@@ -1407,8 +1407,10 @@
         return { ...result, allRank, filteredRank, rankChange };
       });
       const winner = medianRanked[0];
+      const nextLowerMedian = medianRanked.find(result => result.validMedian < winner.validMedian);
       const gapLeader = gapRanked[0];
       const leadingHighPrices = gapLeader.prices.filter(price => price > PRICE_MAX).length;
+      const excludedGapLeaderPrices = gapLeader.prices.filter(price => price < PRICE_MIN || price > PRICE_MAX).length;
       const highestSale = Math.max(...gapLeader.prices);
 
       const q1Answer = document.getElementById("q1-answer");
@@ -1416,15 +1418,23 @@
       q1Winner.textContent = winner.city;
       const q1Price = document.createElement("strong");
       q1Price.textContent = currency.format(winner.validMedian);
-      q1Answer.replaceChildren(q1Winner, document.createTextNode(` has the highest median sale price at `), q1Price,
-        document.createTextNode(`, based on ${winner.validPrices.length.toLocaleString("en-US")} valid sales.`));
+      q1Answer.replaceChildren(
+        q1Winner,
+        document.createTextNode(` has the highest median sale price at `),
+        q1Price,
+        document.createTextNode(`, based on ${winner.validPrices.length.toLocaleString("en-US")} sales in the $10,000–$5,000,000 range. A median is the middle sale price, so a few unusually high or low records do not pull it as strongly as they would pull an average.`),
+        ...(nextLowerMedian ? [
+          document.createTextNode(` That is ${currency.format(winner.validMedian - nextLowerMedian.validMedian)} above the next-highest city median (${nextLowerMedian.city} at ${currency.format(nextLowerMedian.validMedian)}).`)
+        ] : []),
+        document.createTextNode(" This compares completed sales in the dataset, not the value of every home or price changes for the same homes.")
+      );
 
       const q2Answer = document.getElementById("q2-answer");
       const q2Winner = document.createElement("strong");
       q2Winner.textContent = gapLeader.city;
       q2Answer.replaceChildren(
         q2Winner,
-        document.createTextNode(` has the largest mean-to-median gap: its mean is ${percent.format(gapLeader.gapPercent)}% above its median (${preciseCurrency.format(gapLeader.mean)} versus ${currency.format(gapLeader.median)}). The gap is largely driven by ${leadingHighPrices} recorded sale${leadingHighPrices === 1 ? "" : "s"} above $5 million, including one at ${currency.format(highestSale)}; the data description notes that some extreme prices may be implausible. Those high values pull the mean upward, while the median is based on the middle sale and is less sensitive to the upper tail.`)
+        document.createTextNode(` has the largest mean-to-median gap: across ${formatSales(gapLeader.prices.length)}, its mean is ${percent.format(gapLeader.gapPercent)}% above its median (${preciseCurrency.format(gapLeader.mean)} versus ${currency.format(gapLeader.median)}). ${excludedGapLeaderPrices} of those recorded prices fall outside the report's $10,000–$5,000,000 comparison range, including ${leadingHighPrices} above $5 million and a highest sale of ${currency.format(highestSale)}. The above-$5-million records pull the mean upward because every price affects an average; low out-of-range prices affect it too. The median is the middle observation and is less affected by a long upper tail. The data description warns that some extreme prices may be implausible, so this mean should not be read as the price of a typical home.`)
       );
       drawBars(
         document.getElementById("median-chart"),
@@ -1448,10 +1458,21 @@
         tableBody.append(row);
       }
       const changedCities = rankComparison.filter(result => result.rankChange !== 0);
+      const rankMovementNotes = changedCities.map(result => {
+        const excludedCount = result.prices.filter(price => price < PRICE_MIN || price > PRICE_MAX).length;
+        const movement = result.rankChange > 0 ? `up ${result.rankChange}` : `down ${Math.abs(result.rankChange)}`;
+        const meanExplanation = excludedCount
+          ? `its mean changed from ${preciseCurrency.format(result.mean)} to ${preciseCurrency.format(result.validMean)} after ${excludedCount} out-of-range ${excludedCount === 1 ? "sale was" : "sales were"} excluded`
+          : `its mean stayed at ${preciseCurrency.format(result.mean)} because it had no out-of-range sales, while other cities' means changed`;
+        return `${result.city} moved ${movement} (${meanExplanation})`;
+      });
       const q3Answer = document.getElementById("q3-answer");
       q3Answer.replaceChildren(
         document.createTextNode(`${changedCities.length} of ${rankComparison.length} cities change rank when the out-of-range sale prices are excluded. `),
-        document.createTextNode("A smaller rank number means a city moved up; the table lists both complete rankings and the number of positions each city moved.")
+        document.createTextNode(changedCities.length
+          ? `${rankMovementNotes.join("; ")}. Removing extreme prices changes city means, and therefore their relative ordering; it does not mean home prices actually rose or fell. The mean is sensitive to each sale price, especially extreme values.`
+          : "No city's relative position changes. The filtered and all-sales means still describe different sets of recorded prices; a rank is only a comparison with other cities, not a measure of price movement over time."),
+        document.createTextNode(" Rank 1 is the highest mean; the table shows both means and ranks so the size and direction of each change can be checked.")
       );
       drawSlope(document.getElementById("rank-chart"), rankComparison);
 
@@ -1489,18 +1510,14 @@
       const q4Answer = document.getElementById("q4-answer");
       const increaseText = document.createElement("strong");
       increaseText.textContent = `${largestIncrease.campus} (${largestIncrease.state})`;
-      const decreaseText = document.createElement("strong");
-      decreaseText.textContent = decreased.length
-        ? decreased.map(result => `${result.campus} (${result.state})`).join(", ")
-        : "None";
       q4Answer.replaceChildren(
+        document.createTextNode("The largest median-price increase was in "),
         increaseText,
-        document.createTextNode(` had the largest increase, up ${percent.format(largestIncrease.changePercent)}% (from ${currency.format(largestIncrease.median2024)} in 2024 to ${currency.format(largestIncrease.median2025)} in 2025). `),
-        decreaseText,
-        document.createTextNode(decreased.length === 1 ? " had a decrease" : " had decreases"),
+        document.createTextNode(`, up ${percent.format(largestIncrease.changePercent)}% (from ${currency.format(largestIncrease.median2024)} across ${formatSales(largestIncrease.sales2024)} in 2024 to ${currency.format(largestIncrease.median2025)} across ${formatSales(largestIncrease.sales2025)} in 2025). `),
         document.createTextNode(decreased.length
-          ? `: ${decreased.map(result => `${percent.format(result.changePercent)}%`).join(", ")} in the order listed.`
-          : ".")
+          ? `${decreased.map(result => `The median in ${result.campus} (${result.state}) fell ${percent.format(Math.abs(result.changePercent))}% (from ${currency.format(result.median2024)} across ${formatSales(result.sales2024)} in 2024 to ${currency.format(result.median2025)} across ${formatSales(result.sales2025)} in 2025).`).join(" ")} `
+          : "No campus area had a median-price decrease. "),
+        document.createTextNode("These are medians of different homes sold in each year, not price changes tracked for the same properties. A change can reflect which homes sold as well as market conditions; the dataset alone cannot separate those explanations.")
       );
 
       const changeTable = document.getElementById("change-table");
@@ -1528,14 +1545,11 @@
       const slowestAreas = daysRanked.filter(result => result.median === slowest.median);
       const fastestAreas = daysRanked.filter(result => result.median === fastest.median);
       const campusNames = areas => {
-        const names = areas.map(result => result.campus);
+        const names = areas.map(result => `${result.campus} (${formatSales(result.sales)})`);
         return names.length > 1 ? `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}` : names[0];
       };
-      const fastestDescription = fastestAreas.length > 1
-        ? `shared by ${campusNames(fastestAreas)}`
-        : `at ${fastest.campus}`;
       document.getElementById("q5-answer").textContent =
-        `Slowest: ${campusNames(slowestAreas)}, with the highest median of ${formatDays(slowest.median)}. Fastest: the lowest median of ${formatDays(fastest.median)} is ${fastestDescription}. The chart shows the median for every campus area.`;
+        `Among sales with both a listing date and a contract date, the slowest median is ${formatDays(slowest.median)} for ${campusNames(slowestAreas)}; the fastest is ${formatDays(fastest.median)} for ${campusNames(fastestAreas)}. The difference between these medians is ${formatDays(slowest.median - fastest.median)}. Each median describes the middle recorded time from listing to accepted contract, so unusually long waits have less influence than they would on an average; the boxes and whiskers show that sale times also vary within each campus area. Missing dates are not random: off-market sales and some new builds are more likely to lack listing dates, so this comparison describes documented listings, not every sale.`;
       const daysTable = document.getElementById("days-table");
       for (const result of daysRanked) {
         const row = document.createElement("tr");
@@ -1567,9 +1581,9 @@
       lowestTaxArea.textContent = lowestTaxBurden.campus;
       q6Answer.replaceChildren(
         highestTaxArea,
-        document.createTextNode(` has the highest tax burden at ${percent.format(highestTaxBurden.taxBurdenPercent)}% of total sale price. `),
+        document.createTextNode(` has the highest aggregate tax-to-sale-price ratio at ${percent.format(highestTaxBurden.taxBurdenPercent)}%: ${currency.format(highestTaxBurden.totalAnnualTax)} in annual taxes over ${currency.format(highestTaxBurden.totalTaxablePrice)} in sale prices across ${formatSales(highestTaxBurden.qualifyingTaxSales)}. `),
         lowestTaxArea,
-        document.createTextNode(` has the lowest at ${percent.format(lowestTaxBurden.taxBurdenPercent)}%.`)
+        document.createTextNode(` has the lowest at ${percent.format(lowestTaxBurden.taxBurdenPercent)}%: ${currency.format(lowestTaxBurden.totalAnnualTax)} in annual taxes over ${currency.format(lowestTaxBurden.totalTaxablePrice)} in sale prices across ${formatSales(lowestTaxBurden.qualifyingTaxSales)}. The difference is ${percent.format(highestTaxBurden.taxBurdenPercent - lowestTaxBurden.taxBurdenPercent)} percentage points. This is the sum of annual tax divided by the sum of sale prices, not an average of individual tax rates: higher-priced sales contribute more to the denominator. It summarizes the qualifying sales as a group and is not the tax rate or bill for a typical homeowner.`)
       );
       const taxTable = document.getElementById("tax-table");
       for (const result of taxBurdenRanked) {
@@ -1605,6 +1619,7 @@
           .sort((a, b) => a.median - b.median || a.city.localeCompare(b.city));
         const lowestMedian = rankedCities[0].median;
         const lowestCities = rankedCities.filter(result => result.median === lowestMedian);
+        const nextHigherCity = rankedCities.find(result => result.median > lowestMedian);
         drawBedroomBars(document.getElementById("bedroom-chart"), rankedCities, selected.bedrooms);
         const answer = document.getElementById("q7-answer");
         const answerCities = lowestCities.map(result => `${result.city} (${formatSales(result.sales)})`);
@@ -1612,7 +1627,11 @@
         winner.textContent = answerCities.join(", ");
         answer.replaceChildren(
           winner,
-          document.createTextNode(`${lowestCities.length === 1 ? " has" : " share"} the lowest median sale price for homes with exactly ${selected.bedrooms} ${selected.bedrooms === 1 ? "bedroom" : "bedrooms"}, at ${currency.format(lowestMedian)}.`)
+          document.createTextNode(`${lowestCities.length === 1 ? " has" : " share"} the lowest median sale price for homes with exactly ${selected.bedrooms} ${selected.bedrooms === 1 ? "bedroom" : "bedrooms"}, at ${currency.format(lowestMedian)}. This uses ${formatSales(selected.sales)} across the cities, with ${formatSales(lowestCities.reduce((total, result) => total + result.sales, 0))} in the lowest-median city${lowestCities.length === 1 ? "" : " group"}.`),
+          ...(nextHigherCity ? [
+            document.createTextNode(` The next city median is ${currency.format(nextHigherCity.median)} in ${nextHigherCity.city}, a ${currency.format(nextHigherCity.median - lowestMedian)} difference.`)
+          ] : []),
+          document.createTextNode(" Matching the exact bedroom count makes that one feature comparable, but homes still differ in size, age, condition, and location. The median describes the middle qualifying sale in each city, not the cheapest home or a price caused by bedroom count alone.")
         );
         const table = document.getElementById("bedroom-table");
         table.replaceChildren();
@@ -1669,16 +1688,23 @@
         drawCityDaysDotChart(document.getElementById("city-days-chart"), results, minimumPrice, maximumPrice);
 
         const winners = results.filter(result => result.median !== null && result.median === results[0]?.median);
+        const datedSaleTotal = results.reduce((total, result) => total + result.sales, 0);
         const answer = document.getElementById("q8-answer");
         answer.replaceChildren();
         if (winners.length) {
           const winner = document.createElement("strong");
           winner.textContent = winners.map(result => `${result.city} (${formatSales(result.sales)})`).join(", ");
-          answer.append(winner, document.createTextNode(
-            `${winners.length === 1 ? " has" : " share"} the shortest median days on market at ${formatDays(winners[0].median)}.`
-          ));
+          const nextLongerCity = results.find(result => result.median !== null && result.median > winners[0].median);
+          answer.append(
+            winner,
+            document.createTextNode(`${winners.length === 1 ? " has" : " share"} the shortest median days on market at ${formatDays(winners[0].median)}. The chart uses ${formatSales(datedSaleTotal)} with both dates recorded across all cities in the selected valid-price range; ${formatSales(winners.reduce((total, result) => total + result.sales, 0))} ${winners.length === 1 ? "support this city's median" : "support these tied city medians"}.`),
+            ...(nextLongerCity ? [
+              document.createTextNode(` The next city median is ${formatDays(nextLongerCity.median)} in ${nextLongerCity.city}, ${formatDays(nextLongerCity.median - winners[0].median)} longer.`)
+            ] : []),
+            document.createTextNode(" A median is the middle listing-to-contract time, so unusually long waits have less influence than on an average. Missing dates are excluded, not treated as zero; because some off-market sales and new builds lack listing dates, the comparison describes documented listings rather than every home sale. It measures time to contract, not time to closing.")
+          );
         } else {
-          answer.textContent = "No sales in this price range have both a list date and a contract date, so no city median can be calculated.";
+          answer.textContent = "No sales in the selected valid-price range have both a list date and a contract date, so no city median can be calculated. Missing dates are excluded rather than counted as zero, and this means the chart cannot compare listing times for this selection.";
         }
 
         const table = document.getElementById("city-days-table");
@@ -1747,22 +1773,26 @@
         const busiestMonths = maximum > 0 ? counts.flatMap((count, index) => count === maximum ? [index] : []) : [];
         const totalSales = counts.reduce((total, count) => total + count, 0);
         const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        const quietestCount = Math.min(...counts);
+        const quietestMonths = counts.flatMap((count, index) => count === quietestCount ? [index] : []);
         document.getElementById("monthly-chart-title").textContent = `Sales recorded each month in ${city} in ${year}`;
         drawMonthlySalesChart(document.getElementById("monthly-chart"), counts, city, year, busiestMonths);
 
         const answer = document.getElementById("q9-answer");
         answer.replaceChildren();
-        const monthlySummary = counts.map((count, index) => `${monthNames[index]}: ${count.toLocaleString("en-US")}`).join("; ");
-        answer.append(document.createTextNode(
-          totalSales === 0
-            ? `No sales were recorded in ${city} in ${year}. Monthly sales were: ${monthlySummary}.`
-            : `In ${city} in ${year}, monthly sales were: ${monthlySummary}. `
-        ));
-        if (busiestMonths.length) {
+        if (totalSales === 0) {
+          answer.textContent = `No sales with a recorded closing date appear for ${city} in ${year}, so there is no busiest month to identify. The chart shows all twelve months as zero.`;
+        } else {
           const busiestDescription = busiestMonths.map(index => monthNames[index]).join(" and ");
+          const quietestDescription = quietestMonths.map(index => monthNames[index]).join(" and ");
+          const busiestTotal = maximum * busiestMonths.length;
           const result = document.createElement("strong");
-          result.textContent = `${busiestDescription} ${busiestMonths.length === 1 ? "was" : "were"} busiest with ${formatSales(maximum)}.`;
-          answer.append(result);
+          result.textContent = `${busiestDescription} ${busiestMonths.length === 1 ? `was busiest with ${formatSales(maximum)}.` : `were busiest with ${formatSales(maximum)} each.`}`;
+          answer.append(
+            document.createTextNode(`In ${city} in ${year}, ${formatSales(totalSales)} have recorded closing dates. `),
+            result,
+            document.createTextNode(` ${busiestMonths.length > 1 ? `Together, those tied peak months account for ${formatSales(busiestTotal)} (${percent.format(busiestTotal / totalSales * 100)}% of the year's recorded sales).` : `That is ${percent.format(maximum / totalSales * 100)}% of the year's recorded sales.`} The fewest closings were in ${quietestDescription} (${formatSales(quietestCount)}${quietestMonths.length === 1 ? "" : " each"}). These counts show when sales closed, not when homes were listed or offers accepted; monthly differences alone do not establish why activity varied, and no sale-price filter is applied.`)
+          );
         }
 
         const tableCaption = document.getElementById("monthly-table-caption");
@@ -1820,6 +1850,10 @@
           const binIndex = Math.min(Math.floor(sale.distance), distanceBinCount - 1);
           counts[binIndex] += 1;
         }
+        const busiestDistanceBin = Math.max(...counts);
+        const busiestDistanceBands = busiestDistanceBin > 0
+          ? counts.flatMap((count, index) => count === busiestDistanceBin ? [`${index}–${index + 1} miles`] : [])
+          : [];
         document.getElementById("distance-chart-title").textContent = `Distance to campus for matching homes near ${campus}`;
         drawDistanceHistogram(document.getElementById("distance-chart"), counts, campus);
         const answer = document.getElementById("q10-answer");
@@ -1827,12 +1861,14 @@
           const medianDistance = document.createElement("strong");
           medianDistance.textContent = `${dayNumber.format(median(matchingSales.map(sale => sale.distance)))} miles`;
           answer.replaceChildren(
-            document.createTextNode(`${formatSales(matchingSales.length)} meet the conditions for ${campus} homes with at least ${minimumBedrooms} bedrooms and a maximum budget of ${currency.format(maximumBudget)}. The median distance to campus is `),
+            document.createTextNode(`${formatSales(matchingSales.length)} meet the conditions for ${campus} homes with at least ${minimumBedrooms} bedrooms and a maximum budget of ${currency.format(maximumBudget)} (eligible prices are ${currency.format(PRICE_MIN)} through ${currency.format(effectiveMaximum)}, inclusive). The median straight-line distance to campus is `),
             medianDistance,
-            document.createTextNode(".")
+            document.createTextNode(`, meaning at least half of these sales are at or below that distance and at least half at or above it. ${busiestDistanceBands.length === 1
+              ? `The tallest histogram bar is the ${busiestDistanceBands[0]} band, with ${formatSales(busiestDistanceBin)} (${percent.format(busiestDistanceBin / matchingSales.length * 100)}% of the selected sales).`
+              : `The tallest histogram bars are the ${busiestDistanceBands.join(" and ")} bands, with ${formatSales(busiestDistanceBin)} each (${percent.format(busiestDistanceBin * busiestDistanceBands.length / matchingSales.length * 100)}% combined).`} The histogram groups straight-line miles into one-mile bands; it is not a driving-distance or commute-time measure. Changing the filters changes which sold homes are represented, not the distance of every home in the campus area.`)
           );
         } else {
-          answer.textContent = `0 sales meet the conditions for ${campus} homes with at least ${minimumBedrooms} bedrooms and a maximum budget of ${currency.format(maximumBudget)}; no median distance can be calculated.`;
+          answer.textContent = `0 sales meet the conditions for ${campus} homes with at least ${minimumBedrooms} bedrooms and a maximum budget of ${currency.format(maximumBudget)}. Eligible sale prices must be at least ${currency.format(PRICE_MIN)}, no more than ${currency.format(PRICE_MAX)}, and within the budget; with no matching homes there is no median distance or populated histogram band to interpret.`;
         }
         distanceStatus.textContent =
           `Showing ${campus} sales with at least ${minimumBedrooms} bedrooms, priced from ${currency.format(PRICE_MIN)} through ${currency.format(effectiveMaximum)}, inclusive.`;
