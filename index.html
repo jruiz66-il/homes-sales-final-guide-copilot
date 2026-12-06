@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Six data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
+  <meta name="description" content="Seven data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
   <title>College-town home sales | Data report</title>
   <link rel="icon" href="data:,">
   <script>
@@ -176,6 +176,20 @@
     .tax-swatch.highest { background: var(--dom-slowest); }
     .tax-swatch.lowest { background: var(--dom-fastest); }
     .tax-swatch.other { background: var(--dom-other); }
+    .bedroom-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 18px 0 0; }
+    .bedroom-picker label { font-weight: 650; }
+    .bedroom-picker select {
+      padding: 8px 34px 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink);
+      background: var(--paper);
+      font: inherit;
+    }
+    .bedroom-picker select:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    svg.bedroom-chart { min-width: 1000px; }
+    svg .bedroom-bar { fill: var(--blue); }
+    svg .bedroom-lowest { fill: var(--dom-fastest); }
     .table-toggle {
       margin-top: 20px;
       padding: 10px 14px;
@@ -346,6 +360,28 @@
         </div>
         <p class="method-note">A sale qualifies when sale_price is $10,000–$5,000,000 inclusive, tax_annual_amount is greater than $0, and tax_annual_amount is less than 10% of sale_price. For each campus area, the reported percent is the sum of qualifying annual taxes divided by the sum of qualifying sale prices, multiplied by 100. Campus areas are grouped by the dataset's university field.</p>
       </section>
+      <section id="q7" hidden>
+        <p class="section-kicker">Question 7</p>
+        <h2>For an exact bedroom count, which city has the lowest median sale price?</h2>
+        <div class="bedroom-picker">
+          <label for="bedroom-count">Exact number of bedrooms</label>
+          <select id="bedroom-count" aria-describedby="bedroom-selection-status"></select>
+        </div>
+        <p id="bedroom-selection-status" class="screen-reader-only" aria-live="polite"></p>
+        <h3 class="chart-heading">Median sale price by city</h3>
+        <p class="chart-note">Cities are ordered from lowest to highest median. Each bar label shows the median and number of qualifying sales.</p>
+        <div class="chart-wrap"><svg id="bedroom-chart" class="bedroom-chart"></svg></div>
+        <p id="q7-answer" class="answer"></p>
+        <button id="bedroom-table-toggle" class="table-toggle" type="button" aria-controls="bedroom-table-wrap" aria-expanded="false">View these numbers as a table as well</button>
+        <div id="bedroom-table-wrap" class="table-wrap" hidden>
+          <table>
+            <caption class="screen-reader-only">Median sale prices and qualifying sales by city and exact bedroom count</caption>
+            <thead><tr><th scope="col">City</th><th scope="col">Median sale price</th><th scope="col">Qualifying sales</th></tr></thead>
+            <tbody id="bedroom-table"></tbody>
+          </table>
+        </div>
+        <p class="method-note">A qualifying sale has exactly the selected number of bedrooms and a sale_price from $10,000 to $5,000,000, inclusive. Each city's median and sales count use only those qualifying sales. All cities are listed; a city with no qualifying sales has no median and is shown with a count of zero. The chart includes cities with at least one qualifying sale.</p>
+      </section>
     </main>
     <footer>
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -395,12 +431,21 @@
       taxTableToggle.setAttribute("aria-expanded", String(!expanded));
     });
 
+    const bedroomTableToggle = document.getElementById("bedroom-table-toggle");
+    const bedroomTableWrap = document.getElementById("bedroom-table-wrap");
+    bedroomTableToggle.addEventListener("click", () => {
+      const expanded = bedroomTableToggle.getAttribute("aria-expanded") === "true";
+      bedroomTableWrap.hidden = expanded;
+      bedroomTableToggle.setAttribute("aria-expanded", String(!expanded));
+    });
+
     const DATA_URL = "data/college_town_home_sales.csv";
     const PRICE_MIN = 10000;
     const PRICE_MAX = 5000000;
     const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2, minimumFractionDigits: 0 });
     const preciseCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const percent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+    const formatSales = value => `${value.toLocaleString("en-US")} ${value === 1 ? "sale" : "sales"}`;
 
     function parseCSV(text) {
       const rows = [];
@@ -479,16 +524,18 @@
       const cityIndex = headers.indexOf("city");
       const stateIndex = headers.indexOf("state");
       const priceIndex = headers.indexOf("sale_price");
+      const bedroomIndex = headers.indexOf("beds");
       const campusIndex = headers.indexOf("university");
       const taxIndex = headers.indexOf("tax_annual_amount");
       const saleDateIndex = headers.indexOf("sale_date");
       const listDateIndex = headers.indexOf("list_date");
       const contractDateIndex = headers.indexOf("contract_date");
-      if ([cityIndex, stateIndex, priceIndex, campusIndex, taxIndex, saleDateIndex, listDateIndex, contractDateIndex].some(index => index < 0)) {
-        throw new Error("The data file is missing a required city, state, sale_price, tax_annual_amount, university, sale_date, list_date, or contract_date column.");
+      if ([cityIndex, stateIndex, priceIndex, bedroomIndex, campusIndex, taxIndex, saleDateIndex, listDateIndex, contractDateIndex].some(index => index < 0)) {
+        throw new Error("The data file is missing a required city, state, sale_price, beds, tax_annual_amount, university, sale_date, list_date, or contract_date column.");
       }
 
       const grouped = new Map();
+      const bedroomGroups = new Map();
       const campuses = new Map();
       const daysByCampus = new Map();
       for (const [lineIndex, row] of rows.slice(1).entries()) {
@@ -496,12 +543,14 @@
         const state = row[stateIndex]?.trim();
         const campus = row[campusIndex]?.trim();
         const price = Number(row[priceIndex]);
+        const bedroomText = row[bedroomIndex]?.trim() ?? "";
+        const bedrooms = Number(bedroomText);
         const saleDate = row[saleDateIndex]?.trim() ?? "";
         const rowNumber = lineIndex + 2;
         const listDate = row[listDateIndex]?.trim() ?? "";
         const contractDate = row[contractDateIndex]?.trim() ?? "";
-        if (!city || !state || !campus || !Number.isFinite(price)) {
-          throw new Error(`The data file has an invalid city, state, campus area, or sale price on row ${rowNumber}.`);
+        if (!city || !state || !campus || !Number.isFinite(price) || bedroomText === "" || !Number.isInteger(bedrooms) || bedrooms < 0) {
+          throw new Error(`The data file has an invalid city, state, campus area, sale price, or bedroom count on row ${rowNumber}.`);
         }
         if (saleDate && !/^\d{4}-\d{2}-\d{2}$/.test(saleDate)) {
           throw new Error(`The data file has an invalid sale date on row ${rowNumber}.`);
@@ -511,6 +560,12 @@
         const name = `${city}, ${state}`;
         if (!grouped.has(name)) grouped.set(name, []);
         grouped.get(name).push(price);
+        if (price >= PRICE_MIN && price <= PRICE_MAX) {
+          if (!bedroomGroups.has(bedrooms)) bedroomGroups.set(bedrooms, new Map());
+          const citiesForBedrooms = bedroomGroups.get(bedrooms);
+          if (!citiesForBedrooms.has(name)) citiesForBedrooms.set(name, []);
+          citiesForBedrooms.get(name).push(price);
+        }
         if (!campuses.has(campus)) campuses.set(campus, {
           states: new Set(),
           pricesByYear: { 2024: [], 2025: [] },
@@ -595,7 +650,23 @@
           p90: percentile(orderedDays, 0.9)
         };
       });
-      return { cityResults, campusResults, daysOnMarketResults };
+      const allCities = [...grouped.keys()];
+      const bedroomResults = [...bedroomGroups].map(([bedrooms, cityPrices]) => {
+        const cities = allCities.map(city => {
+          const prices = cityPrices.get(city) ?? [];
+          return {
+            city,
+            sales: prices.length,
+            median: prices.length ? median(prices) : null
+          };
+        });
+        return {
+          bedrooms,
+          sales: cities.reduce((total, city) => total + city.sales, 0),
+          cities
+        };
+      }).sort((a, b) => a.bedrooms - b.bedrooms);
+      return { cityResults, campusResults, daysOnMarketResults, bedroomResults };
     }
 
     function svgElement(tag, attributes = {}, text = "") {
@@ -817,8 +888,39 @@
       svg.append(svgElement("text", { x: plotStart + plotWidth / 2, y: height - 5, "text-anchor": "middle", class: "tax-axis-title" }, "Total annual property tax ÷ total sale price"));
     }
 
+    function drawBedroomBars(svg, results, bedrooms) {
+      const width = 1280;
+      const top = 14;
+      const rowHeight = 32;
+      const labelX = 340;
+      const barWidth = 640;
+      const chartHeight = top * 2 + results.length * rowHeight;
+      const maxValue = Math.max(...results.map(result => result.median));
+      const lowestMedian = results[0].median;
+      const description = `Median sale price by city for homes with exactly ${bedrooms} bedrooms`;
+      svg.replaceChildren();
+      svg.setAttribute("viewBox", `0 0 ${width} ${chartHeight}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", description);
+      svg.append(svgElement("title", {}, description));
+      svg.append(svgElement("desc", {}, results.map(result =>
+        `${result.city}: median ${currency.format(result.median)} across ${formatSales(result.sales)}.`
+      ).join(" ")));
+
+      results.forEach((result, index) => {
+        const y = top + index * rowHeight;
+        const length = Math.max(2, result.median / maxValue * barWidth);
+        const barClass = result.median === lowestMedian ? "bedroom-lowest" : "bedroom-bar";
+        svg.append(svgElement("text", { x: labelX - 12, y: y + 15, "text-anchor": "end", class: "city-label" }, result.city));
+        svg.append(svgElement("rect", { x: labelX, y: y + 3, width: barWidth, height: 15, rx: 4, class: "track" }));
+        svg.append(svgElement("rect", { x: labelX, y: y + 3, width: length, height: 15, rx: 4, class: barClass }));
+        svg.append(svgElement("text", { x: labelX + barWidth + 13, y: y + 15, class: "metric-label" },
+          `${currency.format(result.median)} · ${formatSales(result.sales)}`));
+      });
+    }
+
     function render(analysis) {
-      const { cityResults, campusResults, daysOnMarketResults } = analysis;
+      const { cityResults, campusResults, daysOnMarketResults, bedroomResults } = analysis;
       const results = cityResults;
       const medianRanked = results.filter(result => result.validMedian !== null)
         .sort((a, b) => b.validMedian - a.validMedian || a.city.localeCompare(b.city));
@@ -1021,6 +1123,57 @@
         taxTable.append(row);
       }
 
+      const bedroomSelect = document.getElementById("bedroom-count");
+      for (const result of bedroomResults) {
+        const option = document.createElement("option");
+        option.value = String(result.bedrooms);
+        option.textContent = `${result.bedrooms} ${result.bedrooms === 1 ? "bedroom" : "bedrooms"}`;
+        bedroomSelect.append(option);
+      }
+      const defaultBedroomCount = [...bedroomResults].sort((a, b) => b.sales - a.sales || a.bedrooms - b.bedrooms)[0].bedrooms;
+      bedroomSelect.value = String(defaultBedroomCount);
+      const renderBedroomResults = () => {
+        const selected = bedroomResults.find(result => result.bedrooms === Number(bedroomSelect.value));
+        if (!selected) throw new Error(`No qualifying sales were found for exactly ${bedroomSelect.value} bedrooms.`);
+        const rankedCities = selected.cities.filter(result => result.sales > 0)
+          .sort((a, b) => a.median - b.median || a.city.localeCompare(b.city));
+        const lowestMedian = rankedCities[0].median;
+        const lowestCities = rankedCities.filter(result => result.median === lowestMedian);
+        drawBedroomBars(document.getElementById("bedroom-chart"), rankedCities, selected.bedrooms);
+        const answer = document.getElementById("q7-answer");
+        const answerCities = lowestCities.map(result => `${result.city} (${formatSales(result.sales)})`);
+        const winner = document.createElement("strong");
+        winner.textContent = answerCities.join(", ");
+        answer.replaceChildren(
+          winner,
+          document.createTextNode(`${lowestCities.length === 1 ? " has" : " share"} the lowest median sale price for homes with exactly ${selected.bedrooms} ${selected.bedrooms === 1 ? "bedroom" : "bedrooms"}, at ${currency.format(lowestMedian)}.`)
+        );
+        const table = document.getElementById("bedroom-table");
+        table.replaceChildren();
+        const tableCities = [...selected.cities].sort((a, b) => {
+          if (a.sales === 0 || b.sales === 0) return a.sales === b.sales ? a.city.localeCompare(b.city) : b.sales - a.sales;
+          return a.median - b.median || a.city.localeCompare(b.city);
+        });
+        for (const result of tableCities) {
+          const row = document.createElement("tr");
+          const values = [
+            result.city,
+            result.median === null ? "—" : currency.format(result.median),
+            result.sales.toLocaleString("en-US")
+          ];
+          for (const value of values) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
+          }
+          table.append(row);
+        }
+        document.getElementById("bedroom-selection-status").textContent =
+          `Showing results for exactly ${selected.bedrooms} ${selected.bedrooms === 1 ? "bedroom" : "bedrooms"}.`;
+      };
+      bedroomSelect.addEventListener("change", renderBedroomResults);
+      renderBedroomResults();
+
       document.getElementById("load-status").hidden = true;
       document.getElementById("q1").hidden = false;
       document.getElementById("q2").hidden = false;
@@ -1028,6 +1181,7 @@
       document.getElementById("q4").hidden = false;
       document.getElementById("q5").hidden = false;
       document.getElementById("q6").hidden = false;
+      document.getElementById("q7").hidden = false;
     }
 
     fetch(DATA_URL)
