@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Nine data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
+  <meta name="description" content="Ten data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
   <title>College-town home sales | Data report</title>
   <link rel="icon" href="data:,">
   <script>
@@ -213,6 +213,26 @@
     .monthly-legend { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--muted); font-size: .88rem; }
     .monthly-swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--blue); }
     tr.monthly-busiest-row td { color: var(--blue); font-weight: 750; }
+    .distance-picker { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0; }
+    .distance-picker label { display: grid; gap: 6px; font-weight: 650; }
+    .distance-picker select, .distance-picker input {
+      min-width: 180px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink);
+      background: var(--paper);
+      font: inherit;
+    }
+    .distance-picker select { padding-right: 34px; }
+    .distance-picker select:focus-visible, .distance-picker input:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    svg.distance-chart { min-width: 1000px; }
+    svg .distance-grid { stroke: var(--line); stroke-width: 1; }
+    svg .distance-axis { stroke: var(--muted); stroke-width: 1.5; }
+    svg .distance-tick { fill: var(--muted); font-size: 11px; }
+    svg .distance-value { font-size: 11px; font-weight: 700; }
+    svg .distance-bar { fill: var(--teal); }
+    svg .distance-axis-title { fill: var(--muted); font-size: 12px; font-weight: 650; }
     .price-range-picker { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0; }
     .price-range-picker label { display: grid; gap: 6px; font-weight: 650; }
     .price-range-picker input {
@@ -300,7 +320,7 @@
         <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
       </div>
       <h1>What do home sales tell us across college towns?</h1>
-      <p class="intro">Nine data-driven findings about home sales across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
+      <p class="intro">Ten data-driven findings about home sales across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
     </header>
     <main>
       <p id="load-status" class="status" role="status">Loading the home sales data…</p>
@@ -497,6 +517,27 @@
         </div>
         <p class="method-note">Counts use every row with a valid sale_date for the selected city and year. No sale-price filter is applied. All twelve months are shown, including months with zero sales.</p>
       </section>
+      <section id="q10" hidden>
+        <p class="section-kicker">Question 10</p>
+        <h2>For a selected campus area, maximum budget, and minimum bedroom count, what is the median distance to campus, and how many sales meet the conditions?</h2>
+        <div class="distance-picker">
+          <label for="distance-campus">Campus area
+            <select id="distance-campus" aria-describedby="distance-selection-status"></select>
+          </label>
+          <label for="maximum-budget">Maximum budget ($)
+            <input id="maximum-budget" name="maximum-budget" type="number" min="0" step="any" value="5000000" required aria-describedby="distance-selection-status">
+          </label>
+          <label for="minimum-bedrooms">Minimum bedrooms
+            <input id="minimum-bedrooms" name="minimum-bedrooms" type="number" min="0" step="1" value="0" required aria-describedby="distance-selection-status">
+          </label>
+        </div>
+        <p id="distance-selection-status" class="price-range-status" role="status" aria-live="polite"></p>
+        <h3 id="distance-chart-title" class="chart-heading"></h3>
+        <p class="chart-note">Each bar counts matching sales in a one-mile distance bin. The maximum-budget endpoint is included.</p>
+        <div class="chart-wrap"><svg id="distance-chart" class="distance-chart"></svg></div>
+        <p id="q10-answer" class="answer" aria-live="polite"></p>
+        <p class="method-note">A sale qualifies when its campus area matches the selection, its sale_price is from $10,000 to $5,000,000 inclusive and does not exceed the entered maximum budget, and its beds value is at least the selected minimum. The median uses miles_to_campus for all qualifying sales. Results and the histogram update automatically as the selections change.</p>
+      </section>
     </main>
     <footer>
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -657,17 +698,20 @@
       const priceIndex = headers.indexOf("sale_price");
       const bedroomIndex = headers.indexOf("beds");
       const campusIndex = headers.indexOf("university");
+      const distanceIndex = headers.indexOf("miles_to_campus");
       const taxIndex = headers.indexOf("tax_annual_amount");
       const saleDateIndex = headers.indexOf("sale_date");
       const listDateIndex = headers.indexOf("list_date");
       const contractDateIndex = headers.indexOf("contract_date");
-      if ([cityIndex, stateIndex, priceIndex, bedroomIndex, campusIndex, taxIndex, saleDateIndex, listDateIndex, contractDateIndex].some(index => index < 0)) {
-        throw new Error("The data file is missing a required city, state, sale_price, beds, tax_annual_amount, university, sale_date, list_date, or contract_date column.");
+      if ([cityIndex, stateIndex, priceIndex, bedroomIndex, campusIndex, distanceIndex, taxIndex, saleDateIndex, listDateIndex, contractDateIndex].some(index => index < 0)) {
+        throw new Error("The data file is missing a required city, state, sale_price, beds, miles_to_campus, tax_annual_amount, university, sale_date, list_date, or contract_date column.");
       }
 
       const grouped = new Map();
       const bedroomGroups = new Map();
       const campuses = new Map();
+      const distanceSales = [];
+      let maximumCampusDistance = 0;
       const daysByCampus = new Map();
       const daysByCity = new Map();
       const monthlySales = new Map();
@@ -679,6 +723,8 @@
         const price = Number(row[priceIndex]);
         const bedroomText = row[bedroomIndex]?.trim() ?? "";
         const bedrooms = Number(bedroomText);
+        const distanceText = row[distanceIndex]?.trim() ?? "";
+        const distance = Number(distanceText);
         const saleDate = row[saleDateIndex]?.trim() ?? "";
         const rowNumber = lineIndex + 2;
         const listDate = row[listDateIndex]?.trim() ?? "";
@@ -686,6 +732,11 @@
         if (!city || !state || !campus || !Number.isFinite(price) || bedroomText === "" || !Number.isInteger(bedrooms) || bedrooms < 0) {
           throw new Error(`The data file has an invalid city, state, campus area, sale price, or bedroom count on row ${rowNumber}.`);
         }
+        if (distanceText === "" || !Number.isFinite(distance) || distance < 0) {
+          throw new Error(`The data file has an invalid miles_to_campus value on row ${rowNumber}.`);
+        }
+        distanceSales.push({ campus, price, bedrooms, distance });
+        maximumCampusDistance = Math.max(maximumCampusDistance, distance);
         const saleTimestamp = dateTimestamp(saleDate, rowNumber, "sale_date");
         const listTimestamp = dateTimestamp(listDate, rowNumber, "list_date");
         const contractTimestamp = dateTimestamp(contractDate, rowNumber, "contract_date");
@@ -820,6 +871,8 @@
         daysOnMarketResults,
         bedroomResults,
         cityDaysOnMarket,
+        distanceSales,
+        distanceBinCount: Math.floor(maximumCampusDistance) + 1,
         monthlySales,
         saleYears: [...saleYears].sort((a, b) => a - b)
       };
@@ -1179,8 +1232,65 @@
       );
     }
 
+    function drawDistanceHistogram(svg, counts, campus) {
+      const width = 1080;
+      const height = 440;
+      const margin = { top: 32, right: 24, bottom: 88, left: 66 };
+      const plotWidth = width - margin.left - margin.right;
+      const plotHeight = height - margin.top - margin.bottom;
+      const baseline = margin.top + plotHeight;
+      const maximum = Math.max(...counts);
+      const tickStep = Math.max(1, Math.ceil(maximum / 5));
+      const axisMaximum = tickStep * 5;
+      const binWidth = plotWidth / counts.length;
+      const barWidth = Math.min(48, binWidth * 0.72);
+      const description = counts.map((count, index) => `${index} to ${index + 1} miles: ${formatSales(count)}`).join("; ");
+      svg.replaceChildren();
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", `Histogram of matching home-sale distances to ${campus}.`);
+      svg.append(
+        svgElement("title", {}, `Distance to campus for matching homes near ${campus}`),
+        svgElement("desc", {}, description)
+      );
+
+      for (let tick = 0; tick <= axisMaximum; tick += tickStep) {
+        const y = baseline - tick / axisMaximum * plotHeight;
+        svg.append(
+          svgElement("line", { x1: margin.left, y1: y, x2: width - margin.right, y2: y, class: "distance-grid" }),
+          svgElement("text", { x: margin.left - 10, y: y + 4, "text-anchor": "end", class: "distance-tick" }, String(tick))
+        );
+      }
+      svg.append(
+        svgElement("line", { x1: margin.left, y1: margin.top, x2: margin.left, y2: baseline, class: "distance-axis" }),
+        svgElement("line", { x1: margin.left, y1: baseline, x2: width - margin.right, y2: baseline, class: "distance-axis" })
+      );
+
+      counts.forEach((count, index) => {
+        const center = margin.left + binWidth * (index + 0.5);
+        const barHeight = count / axisMaximum * plotHeight;
+        const bar = svgElement("rect", {
+          x: center - barWidth / 2,
+          y: baseline - barHeight,
+          width: barWidth,
+          height: barHeight,
+          class: "distance-bar"
+        });
+        bar.append(svgElement("title", {}, `${index}–${index + 1} miles: ${formatSales(count)}`));
+        svg.append(
+          bar,
+          svgElement("text", { x: center, y: Math.max(14, baseline - barHeight - 8), "text-anchor": "middle", class: "distance-value" }, String(count)),
+          svgElement("text", { x: center, y: baseline + 23, "text-anchor": "middle", class: "distance-tick" }, `${index}–${index + 1}`)
+        );
+      });
+      svg.append(
+        svgElement("text", { x: 18, y: margin.top + plotHeight / 2, transform: `rotate(-90 18 ${margin.top + plotHeight / 2})`, "text-anchor": "middle", class: "distance-axis-title" }, "Matching sales"),
+        svgElement("text", { x: margin.left + plotWidth / 2, y: height - 12, "text-anchor": "middle", class: "distance-axis-title" }, "Distance to campus (miles)")
+      );
+    }
+
     function render(analysis) {
-      const { cityResults, campusResults, daysOnMarketResults, bedroomResults, cityDaysOnMarket, monthlySales, saleYears } = analysis;
+      const { cityResults, campusResults, daysOnMarketResults, bedroomResults, cityDaysOnMarket, distanceSales, distanceBinCount, monthlySales, saleYears } = analysis;
       const results = cityResults;
       const medianRanked = results.filter(result => result.validMedian !== null)
         .sort((a, b) => b.validMedian - a.validMedian || a.city.localeCompare(b.city));
@@ -1579,6 +1689,63 @@
       monthlyYearSelect.addEventListener("change", renderMonthlySales);
       renderMonthlySales();
 
+      const distanceCampusSelect = document.getElementById("distance-campus");
+      const maximumBudgetInput = document.getElementById("maximum-budget");
+      const minimumBedroomsInput = document.getElementById("minimum-bedrooms");
+      const distanceStatus = document.getElementById("distance-selection-status");
+      const campusOptions = campusResults.map(result => result.campus).sort((a, b) => a.localeCompare(b));
+      for (const campus of campusOptions) {
+        const option = document.createElement("option");
+        option.value = campus;
+        option.textContent = campus;
+        distanceCampusSelect.append(option);
+      }
+      const illinoisCampus = "University of Illinois Urbana-Champaign";
+      distanceCampusSelect.value = campusOptions.includes(illinoisCampus) ? illinoisCampus : campusOptions[0];
+      const renderDistanceResults = () => {
+        const maximumBudget = maximumBudgetInput.valueAsNumber;
+        const minimumBedrooms = minimumBedroomsInput.valueAsNumber;
+        if (!Number.isFinite(maximumBudget) || maximumBudget < 0 || !Number.isInteger(minimumBedrooms) || minimumBedrooms < 0) {
+          distanceStatus.textContent = "Enter a non-negative maximum budget and a non-negative whole-number minimum bedroom count to update Q10.";
+          document.getElementById("q10-answer").textContent = "Enter valid values in all three filters to calculate the median distance and matching sales count.";
+          return;
+        }
+        const campus = distanceCampusSelect.value;
+        const effectiveMaximum = Math.min(maximumBudget, PRICE_MAX);
+        const matchingSales = distanceSales.filter(sale =>
+          sale.campus === campus &&
+          sale.price >= PRICE_MIN &&
+          sale.price <= PRICE_MAX &&
+          sale.price <= maximumBudget &&
+          sale.bedrooms >= minimumBedrooms
+        );
+        const counts = Array(distanceBinCount).fill(0);
+        for (const sale of matchingSales) {
+          const binIndex = Math.min(Math.floor(sale.distance), distanceBinCount - 1);
+          counts[binIndex] += 1;
+        }
+        document.getElementById("distance-chart-title").textContent = `Distance to campus for matching homes near ${campus}`;
+        drawDistanceHistogram(document.getElementById("distance-chart"), counts, campus);
+        const answer = document.getElementById("q10-answer");
+        if (matchingSales.length) {
+          const medianDistance = document.createElement("strong");
+          medianDistance.textContent = `${dayNumber.format(median(matchingSales.map(sale => sale.distance)))} miles`;
+          answer.replaceChildren(
+            document.createTextNode(`${formatSales(matchingSales.length)} meet the conditions for ${campus} homes with at least ${minimumBedrooms} bedrooms and a maximum budget of ${currency.format(maximumBudget)}. The median distance to campus is `),
+            medianDistance,
+            document.createTextNode(".")
+          );
+        } else {
+          answer.textContent = `0 sales meet the conditions for ${campus} homes with at least ${minimumBedrooms} bedrooms and a maximum budget of ${currency.format(maximumBudget)}; no median distance can be calculated.`;
+        }
+        distanceStatus.textContent =
+          `Showing ${campus} sales with at least ${minimumBedrooms} bedrooms, priced from ${currency.format(PRICE_MIN)} through ${currency.format(effectiveMaximum)}, inclusive.`;
+      };
+      distanceCampusSelect.addEventListener("change", renderDistanceResults);
+      maximumBudgetInput.addEventListener("input", renderDistanceResults);
+      minimumBedroomsInput.addEventListener("input", renderDistanceResults);
+      renderDistanceResults();
+
       document.getElementById("load-status").hidden = true;
       document.getElementById("q1").hidden = false;
       document.getElementById("q2").hidden = false;
@@ -1589,6 +1756,7 @@
       document.getElementById("q7").hidden = false;
       document.getElementById("q8").hidden = false;
       document.getElementById("q9").hidden = false;
+      document.getElementById("q10").hidden = false;
     }
 
     fetch(DATA_URL)
