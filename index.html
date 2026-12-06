@@ -322,14 +322,90 @@
     .method-note { margin: 18px 0 0; }
     .status { padding: 18px 20px; border-radius: 10px; background: var(--status-bg); color: var(--status-ink); }
     .status[hidden] { display: none; }
+    .market-dashboard {
+      padding: clamp(14px, 2vw, 22px);
+      border-color: #2a424d;
+      color: #eef5f7;
+      background: #14232c;
+      box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
+    }
+    .market-dashboard .section-kicker { color: #76d3c4; }
+    .market-dashboard h2 { font-size: clamp(1.3rem, 2.6vw, 1.75rem); }
+    .market-dashboard .market-muted { color: #a9bbc4; }
+    .market-dashboard-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+    .market-dashboard-header p { margin: 7px 0 0; font-size: .88rem; }
+    .market-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+    .market-filters label, .market-compare-picker label { display: grid; gap: 5px; color: #a9bbc4; font-size: .75rem; font-weight: 700; }
+    .market-dashboard select {
+      width: 100%;
+      min-width: 0;
+      padding: 8px 30px 8px 10px;
+      border: 1px solid #3b5662;
+      border-radius: 8px;
+      color: #eef5f7;
+      background: #1b303a;
+      font: inherit;
+      font-size: .87rem;
+    }
+    .market-dashboard select:focus-visible,
+    .market-dashboard button:focus-visible { outline: 3px solid #76d3c4; outline-offset: 3px; }
+    .market-top-grid, .market-bottom-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 14px; }
+    .market-panel { min-width: 0; margin: 0; padding: 11px; border: 1px solid #2a424d; border-radius: 12px; background: #192b35; box-shadow: none; }
+    .market-panel-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+    .market-panel-heading h3 { margin: 0; font-size: .96rem; }
+    .market-panel-heading span { color: #a9bbc4; font-size: .74rem; }
+    .market-map svg, .market-price-chart svg { display: block; width: 100%; min-width: 0; height: auto; }
+    .market-map svg { border-radius: 8px; background: #11212a; }
+    .market-map .us-land { fill: #203742; stroke: #46636f; stroke-width: 1.5; stroke-linejoin: round; }
+    .market-map .map-inset-label { fill: #829ba6; font-size: 9px; font-weight: 700; letter-spacing: .06em; }
+    .market-map .map-marker-halo { fill: #73d5c6; fill-opacity: .14; }
+    .market-map .map-marker { fill: #73d5c6; stroke: #14232c; stroke-width: 2; cursor: pointer; }
+    .market-map .map-marker.selected { fill: #ffc274; }
+    .market-map .market-marker:focus-visible .map-marker { stroke: #fff; stroke-width: 3; }
+    .market-map .map-city-label { fill: #d7e4e9; stroke: #11212a; stroke-width: 3px; paint-order: stroke; font-size: 10px; font-weight: 650; pointer-events: none; }
+    .market-map-caption { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0 0; color: #a9bbc4; font-size: .75rem; }
+    .market-compare-picker { margin: 0 0 10px; }
+    .market-compare-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
+    .market-compare-card { min-width: 0; padding: 10px; border: 1px solid #2b424d; border-radius: 10px; background: #14232c; }
+    .market-compare-card.is-primary { border-color: #4b8c86; }
+    .market-compare-card h4 { margin: 0 0 8px; font-size: .8rem; line-height: 1.3; }
+    .market-compare-card dl { display: grid; gap: 6px; margin: 0; }
+    .market-compare-card dl div { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .market-compare-card dt { color: #a9bbc4; font-size: .72rem; }
+    .market-compare-card dd { margin: 0; font-size: .85rem; font-weight: 750; text-align: right; }
+    .market-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+    .market-kpi { min-width: 0; padding: 9px 10px; border: 1px solid #2a424d; border-radius: 10px; background: #192b35; }
+    .market-kpi span { display: block; color: #a9bbc4; font-size: .7rem; font-weight: 650; }
+    .market-kpi strong { display: block; margin-top: 3px; font-size: clamp(.95rem, 2vw, 1.2rem); font-variant-numeric: tabular-nums; }
+    .market-kpi small { display: block; color: #a9bbc4; font-size: .68rem; }
+    .market-price-chart .price-bar { fill: #64cbb9; }
+    .market-price-chart .price-bar.highlight { fill: #ffc274; }
+    .market-price-chart .price-axis { stroke: #2b414b; stroke-width: 1; }
+    .market-price-chart .price-label, .market-price-chart .price-count { fill: #d7e4e9; font-size: 10px; }
+    .market-price-chart .price-count { font-weight: 700; }
+    .market-results { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+    .market-results li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 5px 0; border-top: 1px solid #2a424d; }
+    .market-results li:first-child { border-top: 0; }
+    .market-results strong { font-size: .8rem; font-variant-numeric: tabular-nums; }
+    .market-results span { color: #a9bbc4; font-size: .68rem; line-height: 1.3; }
+    .market-results .result-date { grid-column: 2; grid-row: 1; text-align: right; }
+    .market-results .result-details { grid-column: 1 / -1; grid-row: 2; }
+    .market-empty { margin: 16px 0; color: #a9bbc4; font-size: .82rem; }
+    .market-method { margin: 12px 0 0; color: #a9bbc4; font-size: .72rem; }
     footer { padding: 0 0 36px; color: var(--muted); font-size: .82rem; }
     footer p { margin: 5px 0; }
+    @media (max-width: 760px) {
+      .market-top-grid, .market-bottom-grid { grid-template-columns: minmax(0, 1fr); }
+    }
     @media (max-width: 600px) {
       .page { width: min(100% - 24px, 1120px); }
       header { padding-top: 32px; }
       .header-top { align-items: flex-start; gap: 10px; margin-bottom: 24px; }
       section { border-radius: 13px; }
       th, td { padding: 9px 10px; }
+      .market-dashboard-header { display: block; }
+      .market-filters { grid-template-columns: minmax(0, 1fr); }
+      .market-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -344,6 +420,71 @@
       <p class="intro">Ten data-driven findings about home sales across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
     </header>
     <main>
+      <section id="market-dashboard" class="market-dashboard" aria-labelledby="market-dashboard-title" hidden>
+        <div class="market-dashboard-header">
+          <div>
+            <p class="section-kicker">Market overview</p>
+            <h2 id="market-dashboard-title">Explore the college-town housing market</h2>
+            <p class="market-muted">Select a campus pin on the U.S. map or use the filters to compare local sales.</p>
+          </div>
+        </div>
+        <div class="market-filters" aria-label="Dashboard filters">
+          <label for="market-campus-filter">Campus area
+            <select id="market-campus-filter"><option value="">All campus areas</option></select>
+          </label>
+          <label for="market-city-filter">Location
+            <select id="market-city-filter"><option value="">All locations</option></select>
+          </label>
+          <label for="market-year-filter">Sale year
+            <select id="market-year-filter"><option value="">All years</option></select>
+          </label>
+        </div>
+        <div class="market-top-grid">
+          <section class="market-panel market-map" aria-labelledby="market-map-heading">
+            <div class="market-panel-heading">
+              <h3 id="market-map-heading">U.S. campus map</h3>
+              <span id="market-map-count"></span>
+            </div>
+            <svg id="market-map-svg" viewBox="0 0 640 280" role="group" aria-label="Selectable U.S. college campus areas"></svg>
+            <p class="market-map-caption"><span>Campus-area pins use median home coordinates</span><span id="market-selected-label">All campus areas</span></p>
+          </section>
+          <section class="market-panel" aria-labelledby="market-comparison-heading">
+            <div class="market-panel-heading">
+              <h3 id="market-comparison-heading">Side-by-side comparison</h3>
+              <span>Same date and campus filters</span>
+            </div>
+            <div class="market-compare-picker">
+              <label for="market-compare-filter">Compare with
+                <select id="market-compare-filter"></select>
+              </label>
+            </div>
+            <div id="market-compare-grid" class="market-compare-grid"></div>
+          </section>
+        </div>
+        <div class="market-kpis" aria-live="polite">
+          <div class="market-kpi"><span>Sales in view</span><strong id="market-sales-count">—</strong><small>All recorded sale prices</small></div>
+          <div class="market-kpi"><span>Median sale price</span><strong id="market-median-price">—</strong><small id="market-price-count"></small></div>
+          <div class="market-kpi"><span>Median days on market</span><strong id="market-days">—</strong><small>List date to contract date</small></div>
+          <div class="market-kpi"><span>Median campus distance</span><strong id="market-distance">—</strong><small>Straight-line miles</small></div>
+        </div>
+        <div class="market-bottom-grid">
+          <section class="market-panel market-price-chart" aria-labelledby="market-price-heading">
+            <div class="market-panel-heading">
+              <h3 id="market-price-heading">Sale price distribution</h3>
+              <span>Valid prices: $10k–$5m</span>
+            </div>
+            <svg id="market-price-svg" viewBox="0 0 620 150" role="img"></svg>
+          </section>
+          <section class="market-panel" aria-labelledby="market-results-heading">
+            <div class="market-panel-heading">
+              <h3 id="market-results-heading">Latest recorded sales</h3>
+              <span id="market-results-count"></span>
+            </div>
+            <ul id="market-results" class="market-results" aria-live="polite"></ul>
+          </section>
+        </div>
+        <p class="market-method">Price medians and the distribution use sale prices from $10,000 to $5,000,000 inclusive; days on market requires both listing and contract dates. The selected sale year uses the closing date. Campus pins approximate each campus area using the median latitude and longitude of its associated home sales; they are not campus landmark coordinates.</p>
+      </section>
       <p id="load-status" class="status" role="status">Loading the home sales data…</p>
       <section id="q1" hidden>
         <p class="section-kicker">Question 1</p>
@@ -731,18 +872,21 @@
       const bedroomIndex = headers.indexOf("beds");
       const campusIndex = headers.indexOf("university");
       const distanceIndex = headers.indexOf("miles_to_campus");
+      const latitudeIndex = headers.indexOf("latitude");
+      const longitudeIndex = headers.indexOf("longitude");
       const taxIndex = headers.indexOf("tax_annual_amount");
       const saleDateIndex = headers.indexOf("sale_date");
       const listDateIndex = headers.indexOf("list_date");
       const contractDateIndex = headers.indexOf("contract_date");
-      if ([cityIndex, stateIndex, priceIndex, bedroomIndex, campusIndex, distanceIndex, taxIndex, saleDateIndex, listDateIndex, contractDateIndex].some(index => index < 0)) {
-        throw new Error("The data file is missing a required city, state, sale_price, beds, miles_to_campus, tax_annual_amount, university, sale_date, list_date, or contract_date column.");
+      if ([cityIndex, stateIndex, priceIndex, bedroomIndex, campusIndex, distanceIndex, latitudeIndex, longitudeIndex, taxIndex, saleDateIndex, listDateIndex, contractDateIndex].some(index => index < 0)) {
+        throw new Error("The data file is missing a required city, state, sale_price, beds, miles_to_campus, latitude, longitude, tax_annual_amount, university, sale_date, list_date, or contract_date column.");
       }
 
       const grouped = new Map();
       const bedroomGroups = new Map();
       const campuses = new Map();
       const distanceSales = [];
+      const dashboardSales = [];
       let maximumCampusDistance = 0;
       const daysByCampus = new Map();
       const daysByCity = new Map();
@@ -757,6 +901,10 @@
         const bedrooms = Number(bedroomText);
         const distanceText = row[distanceIndex]?.trim() ?? "";
         const distance = Number(distanceText);
+        const latitudeText = row[latitudeIndex]?.trim() ?? "";
+        const longitudeText = row[longitudeIndex]?.trim() ?? "";
+        const latitude = Number(latitudeText);
+        const longitude = Number(longitudeText);
         const saleDate = row[saleDateIndex]?.trim() ?? "";
         const rowNumber = lineIndex + 2;
         const listDate = row[listDateIndex]?.trim() ?? "";
@@ -767,11 +915,28 @@
         if (distanceText === "" || !Number.isFinite(distance) || distance < 0) {
           throw new Error(`The data file has an invalid miles_to_campus value on row ${rowNumber}.`);
         }
+        if (latitudeText === "" || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+            longitudeText === "" || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+          throw new Error(`The data file has an invalid latitude or longitude on row ${rowNumber}.`);
+        }
         distanceSales.push({ campus, price, bedrooms, distance });
         maximumCampusDistance = Math.max(maximumCampusDistance, distance);
         const saleTimestamp = dateTimestamp(saleDate, rowNumber, "sale_date");
         const listTimestamp = dateTimestamp(listDate, rowNumber, "list_date");
         const contractTimestamp = dateTimestamp(contractDate, rowNumber, "contract_date");
+        dashboardSales.push({
+          city,
+          state,
+          campus,
+          price,
+          bedrooms,
+          distance,
+          latitude,
+          longitude,
+          saleDate: saleTimestamp === null ? "" : saleDate,
+          listTimestamp,
+          contractTimestamp
+        });
         const name = `${city}, ${state}`;
         if (saleTimestamp !== null) {
           const date = new Date(saleTimestamp);
@@ -904,6 +1069,7 @@
         bedroomResults,
         cityDaysOnMarket,
         distanceSales,
+        dashboardSales,
         distanceBinCount: Math.floor(maximumCampusDistance) + 1,
         monthlySales,
         saleYears: [...saleYears].sort((a, b) => a - b)
@@ -915,6 +1081,337 @@
       for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
       if (text) element.textContent = text;
       return element;
+    }
+
+    function renderMarketDashboard(sales) {
+      const dashboard = document.getElementById("market-dashboard");
+      const campusFilter = document.getElementById("market-campus-filter");
+      const cityFilter = document.getElementById("market-city-filter");
+      const yearFilter = document.getElementById("market-year-filter");
+      const compareFilter = document.getElementById("market-compare-filter");
+      const map = document.getElementById("market-map-svg");
+      const locationKey = sale => `${sale.city}, ${sale.state}`;
+      const locationsByKey = new Map();
+      const campusLocations = new Map();
+      const campuses = new Set();
+      const years = new Set();
+
+      for (const sale of sales) {
+        const key = locationKey(sale);
+        if (!locationsByKey.has(key)) {
+          locationsByKey.set(key, {
+            key,
+            city: sale.city,
+            state: sale.state,
+            campuses: new Set()
+          });
+        }
+        const location = locationsByKey.get(key);
+        location.campuses.add(sale.campus);
+        if (!campusLocations.has(sale.campus)) {
+          campusLocations.set(sale.campus, {
+            campus: sale.campus,
+            latitudes: [],
+            longitudes: [],
+            cities: new Map()
+          });
+        }
+        const campusLocation = campusLocations.get(sale.campus);
+        campusLocation.latitudes.push(sale.latitude);
+        campusLocation.longitudes.push(sale.longitude);
+        const cityName = locationKey(sale);
+        campusLocation.cities.set(cityName, (campusLocation.cities.get(cityName) ?? 0) + 1);
+        campuses.add(sale.campus);
+        if (sale.saleDate) years.add(sale.saleDate.slice(0, 4));
+      }
+
+      const locations = [...locationsByKey.values()].sort((a, b) => a.key.localeCompare(b.key));
+      const campusPins = [...campusLocations.values()].map(location => ({
+        campus: location.campus,
+        latitude: median(location.latitudes),
+        longitude: median(location.longitudes),
+        city: [...location.cities].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
+      })).sort((a, b) => a.campus.localeCompare(b.campus));
+
+      const appendOption = (select, value, label) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        select.append(option);
+      };
+      [...campuses].sort((a, b) => a.localeCompare(b)).forEach(campus => appendOption(campusFilter, campus, campus));
+      [...years].sort((a, b) => Number(a) - Number(b)).forEach(year => appendOption(yearFilter, year, year));
+
+      const availableLocations = () => locations.filter(location =>
+        !campusFilter.value || location.campuses.has(campusFilter.value)
+      );
+
+      function refreshLocationOptions() {
+        const previousCity = cityFilter.value;
+        cityFilter.replaceChildren();
+        appendOption(cityFilter, "", "All locations");
+        for (const location of availableLocations()) {
+          appendOption(cityFilter, location.key, location.key);
+        }
+        cityFilter.value = availableLocations().some(location => location.key === previousCity) ? previousCity : "";
+        refreshComparisonOptions();
+      }
+
+      function refreshComparisonOptions() {
+        const previousComparison = compareFilter.value;
+        const comparisons = availableLocations().filter(location => location.key !== cityFilter.value);
+        compareFilter.replaceChildren();
+        if (!comparisons.length) {
+          appendOption(compareFilter, "", "No other location");
+          compareFilter.disabled = true;
+          return;
+        }
+        compareFilter.disabled = false;
+        for (const location of comparisons) appendOption(compareFilter, location.key, location.key);
+        compareFilter.value = comparisons.some(location => location.key === previousComparison)
+          ? previousComparison
+          : comparisons[0].key;
+      }
+
+      const filterSales = (city = "") => sales.filter(sale =>
+        (!campusFilter.value || sale.campus === campusFilter.value) &&
+        (!city || locationKey(sale) === city) &&
+        (!yearFilter.value || sale.saleDate.startsWith(yearFilter.value))
+      );
+      const summary = records => {
+        const validPrices = records
+          .map(sale => sale.price)
+          .filter(price => price >= PRICE_MIN && price <= PRICE_MAX);
+        const days = records
+          .filter(sale => sale.listTimestamp !== null && sale.contractTimestamp !== null)
+          .map(sale => (sale.contractTimestamp - sale.listTimestamp) / 86400000);
+        return {
+          sales: records.length,
+          medianPrice: validPrices.length ? median(validPrices) : null,
+          validPrices: validPrices.length,
+          medianDays: days.length ? median(days) : null,
+          medianDistance: records.length ? median(records.map(sale => sale.distance)) : null
+        };
+      };
+      const formatMedianDays = value => value === null ? "—" : `${dayNumber.format(value)} days`;
+      const formatMedianDistance = value => value === null ? "—" : `${dayNumber.format(value)} mi`;
+
+      function renderMap() {
+        const longitudeX = longitude => 38 + (longitude + 125) * 9.4;
+        const latitudeY = latitude => 14 + (50 - latitude) * 9;
+        const labelOffsets = {
+          "Davis, CA": [9, 3],
+          "Iowa City, IA": [-50, -10],
+          "Madison, WI": [-40, -12],
+          "Champaign, IL": [-46, 20],
+          "Lafayette, IN": [8, 17],
+          "Ann Arbor, MI": [9, -8],
+          "State College, PA": [8, 15],
+          "Charlottesville, VA": [-82, -10],
+          "Chapel Hill, NC": [10, 14],
+          "Athens, GA": [10, 2],
+          "Gainesville, FL": [10, 3]
+        };
+        const selectedCityCampuses = cityFilter.value
+          ? locationsByKey.get(cityFilter.value)?.campuses
+          : null;
+        const selectedCampus = campusFilter.value || (selectedCityCampuses ? [...selectedCityCampuses][0] : "");
+        map.replaceChildren();
+        map.setAttribute("aria-label", `${campusPins.length} selectable college campus areas on a U.S. map`);
+        map.append(
+          svgElement("title", {}, "U.S. map of college campus areas"),
+          svgElement("desc", {}, "Circular pins show approximate campus-area locations based on median home coordinates. Select a pin to filter dashboard results to that campus area."),
+          svgElement("path", {
+            d: "M58.3 23 L318.5 23 L318.5 19.5 L321.7 19.5 L326.3 26.0 L351.6 30.7 L373.8 31.8 L382.2 29.3 L415.2 41.9 L417.7 46.0 L422.1 45.4 L427.2 51.6 L437.0 55.9 L440.9 71.9 L431.7 85.3 L435.7 88.9 L471.0 78.2 L468.8 72.8 L473.0 71.4 L490.9 71.3 L509.3 59.0 L540.9 58.9 L548.8 54.9 L562.2 37.0 L575.8 40.4 L575.8 52.7 L583.5 60.7 L553.9 70.8 L547.3 78.2 L547.2 83.0 L550.3 87.8 L554.2 88.0 L553.3 84.7 L556.1 86.7 L555.3 89.3 L520.1 95.6 L536.7 95.6 L517.8 97.2 L515.0 99.7 L517.8 100.2 L515.7 106.6 L508.9 113.5 L503.0 108.5 L507.5 118.4 L499.2 129.0 L501.2 122.6 L496.4 119.1 L495.3 111.7 L495.5 121.3 L489.3 119.8 L495.8 122.7 L501.2 144.0 L495.2 150.7 L469.8 162.6 L448.4 181.0 L448.7 193.7 L460.5 222.1 L457.4 237.1 L450.0 237.2 L444.9 231.2 L434.2 213.0 L436.1 207.0 L426.1 194.6 L422.5 193.2 L413.0 197.3 L400.8 190.4 L370.8 192.6 L372.6 201.6 L358.7 201.7 L351.7 196.9 L336.7 195.9 L322.9 198.7 L299.9 213.5 L297.6 223.8 L299.9 231.2 L296.2 231.4 L282.2 226.7 L264.0 199.6 L249.7 196.2 L243.8 203.3 L236.0 200.6 L225.6 188.2 L211.8 178.2 L195.5 178.2 L195.5 181.9 L169.4 182.0 L134.6 169.5 L112.0 171.2 L110.4 166.6 L98.9 157.7 L79.1 152.5 L43.7 101.2 L45.4 86.0 L42.4 79.1 L48.4 54.3 L40.9 30.3 L55.7 31.6 L60.7 40.1 L63.0 37.8 L61.5 30.4 Z",
+            class: "us-land"
+          }),
+          svgElement("path", {
+            d: "M80.9 223.1 L80.9 245.7 L85.0 246.4 L88.3 249.0 L92.5 246.9 L97.0 250.2 L100.4 254.7 L104.0 256.2 L104.0 257.7 L102.9 258.9 L99.9 257.2 L99.3 255.1 L96.6 253.2 L95.4 250.9 L90.1 250.7 L83.3 247.5 L77.6 246.2 L74.7 246.4 L68.1 244.3 L65.7 244.8 L66.2 246.5 L58.4 248.4 L58.1 247.0 L59.0 244.7 L61.3 243.9 L60.7 243.3 L53.6 248.0 L55.1 249.1 L53.1 250.8 L48.8 252.6 L48.2 253.6 L45.0 254.9 L44.3 256.0 L34.6 259.1 L30.6 259.4 L37.2 256.3 L39.8 256.0 L43.8 253.6 L45.8 252.2 L47.2 249.0 L44.1 249.3 L43.0 250.2 L41.6 249.0 L41.0 249.8 L40.3 248.6 L36.9 249.6 L37.1 247.3 L35.7 246.4 L33.0 246.9 L29.8 245.2 L29.8 243.8 L28.1 242.8 L29.0 241.4 L31.4 238.8 L34.6 239.1 L36.3 237.9 L39.4 237.4 L39.0 236.3 L37.8 235.8 L39.4 234.9 L35.2 236.0 L30.6 235.7 L27.5 235.2 L24.0 232.8 L31.6 230.6 L33.3 230.6 L33.0 231.8 L37.5 231.7 L29.7 227.1 L26.8 226.3 L28.0 225.1 L31.7 225.0 L34.3 223.9 L34.8 222.7 L37.0 221.6 L44.9 220.4 L48.2 219.1 L51.4 219.6 L52.9 220.7 L57.4 220.4 L57.2 221.0 L60.4 221.4 L75.5 222.0 L80.9 223.1 Z",
+            class: "us-land"
+          }),
+          svgElement("path", {
+            d: "M153.0 256.7 L156.0 259.0 L151.6 261.3 L149.6 258.2 L151.1 256.0 Z M150.0 253.9 L147.9 254.7 L146.4 253.3 L148.7 253.3 Z M146.2 252.3 L143.7 252.1 Z M139.9 250.1 L141.5 251.9 L138.5 250.7 Z M133.2 248.1 L132.7 249.5 L131.0 248.7 L132.0 248.1 Z",
+            class: "us-land"
+          }),
+          svgElement("text", { x: 25, y: 274, class: "map-inset-label" }, "ALASKA"),
+          svgElement("text", { x: 132, y: 274, class: "map-inset-label" }, "HAWAII")
+        );
+        for (const pin of campusPins) {
+          const x = longitudeX(pin.longitude);
+          const y = latitudeY(pin.latitude);
+          const selected = selectedCampus === pin.campus;
+          const marker = svgElement("g", {
+            class: "market-marker",
+            tabindex: "0",
+            role: "button",
+            "aria-label": `Select ${pin.campus} campus area, near ${pin.city}`,
+            "aria-pressed": String(selected)
+          });
+          marker.append(
+            svgElement("title", {}, `${pin.campus} campus area, near ${pin.city}`),
+            svgElement("circle", { cx: x, cy: y, r: selected ? 13 : 11, class: "map-marker-halo" }),
+            svgElement("circle", { cx: x, cy: y, r: selected ? 7 : 6, class: selected ? "map-marker selected" : "map-marker" })
+          );
+          const selectCampus = () => {
+            campusFilter.value = pin.campus;
+            cityFilter.value = "";
+            refreshLocationOptions();
+            renderDashboard();
+          };
+          marker.addEventListener("click", selectCampus);
+          marker.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              selectCampus();
+            }
+          });
+          map.append(marker);
+          const [labelXOffset, labelYOffset] = labelOffsets[pin.city] ?? [9, -8];
+          map.append(svgElement("text", {
+            x: x + labelXOffset,
+            y: y + labelYOffset,
+            class: "map-city-label"
+          }, pin.city.split(",")[0]));
+        }
+        document.getElementById("market-map-count").textContent =
+          `${campusPins.length} campus areas`;
+      }
+
+      function renderComparisonCard(title, stats, isPrimary) {
+        const card = document.createElement("article");
+        card.className = `market-compare-card${isPrimary ? " is-primary" : ""}`;
+        const heading = document.createElement("h4");
+        heading.textContent = title;
+        card.append(heading);
+        const list = document.createElement("dl");
+        const metrics = [
+          ["Median price", stats.medianPrice === null ? "—" : currency.format(stats.medianPrice)],
+          ["Sales", stats.sales.toLocaleString("en-US")],
+          ["Median days on market", formatMedianDays(stats.medianDays)]
+        ];
+        for (const [label, value] of metrics) {
+          const row = document.createElement("div");
+          const term = document.createElement("dt");
+          const description = document.createElement("dd");
+          term.textContent = label;
+          description.textContent = value;
+          row.append(term, description);
+          list.append(row);
+        }
+        card.append(list);
+        return card;
+      }
+
+      function renderComparison(primaryRecords) {
+        const primaryTitle = cityFilter.value ||
+          (campusFilter.value ? campusFilter.value : "All locations");
+        const comparisonKey = compareFilter.value;
+        const comparisonRecords = comparisonKey ? filterSales(comparisonKey) : [];
+        document.getElementById("market-compare-grid").replaceChildren(
+          renderComparisonCard(primaryTitle, summary(primaryRecords), true),
+          renderComparisonCard(comparisonKey || "No comparison location", summary(comparisonRecords), false)
+        );
+      }
+
+      function renderPriceChart(records) {
+        const chart = document.getElementById("market-price-svg");
+        const bins = [
+          { label: "$10–250k", min: PRICE_MIN, max: 250000 },
+          { label: "$250–500k", min: 250000, max: 500000 },
+          { label: "$500–750k", min: 500000, max: 750000 },
+          { label: "$750k–1m", min: 750000, max: 1000000 },
+          { label: "$1m–5m", min: 1000000, max: PRICE_MAX }
+        ];
+        const prices = records.map(sale => sale.price)
+          .filter(price => price >= PRICE_MIN && price <= PRICE_MAX);
+        const counts = bins.map((bin, index) => prices.filter(price =>
+          price >= bin.min && (index === bins.length - 1 ? price <= bin.max : price < bin.max)
+        ).length);
+        const maxCount = Math.max(1, ...counts);
+        const baseline = 112;
+        chart.replaceChildren();
+        chart.setAttribute("aria-label", `Sale price distribution for ${formatSales(prices.length)} with prices from $10,000 to $5,000,000`);
+        chart.append(
+          svgElement("title", {}, "Sale price distribution"),
+          svgElement("desc", {}, bins.map((bin, index) => `${bin.label}: ${formatSales(counts[index])}`).join("; ")),
+          svgElement("line", { x1: 30, y1: baseline, x2: 605, y2: baseline, class: "price-axis" })
+        );
+        bins.forEach((bin, index) => {
+          const x = 52 + index * 114;
+          const height = counts[index] ? counts[index] / maxCount * 76 : 0;
+          chart.append(
+            svgElement("rect", {
+              x,
+              y: baseline - height,
+              width: 62,
+              height: Math.max(height, counts[index] ? 2 : 0),
+              rx: 5,
+              class: index === counts.indexOf(maxCount) ? "price-bar highlight" : "price-bar"
+            }),
+            svgElement("text", { x: x + 31, y: Math.max(18, baseline - height - 6), "text-anchor": "middle", class: "price-count" }, counts[index].toLocaleString("en-US")),
+            svgElement("text", { x: x + 31, y: 133, "text-anchor": "middle", class: "price-label" }, bin.label)
+          );
+        });
+      }
+
+      function renderResults(records) {
+        const datedSales = records.filter(sale => sale.saleDate)
+          .sort((a, b) => b.saleDate.localeCompare(a.saleDate));
+        const list = document.getElementById("market-results");
+        list.replaceChildren();
+        document.getElementById("market-results-count").textContent = `${datedSales.length.toLocaleString("en-US")} dated`;
+        for (const sale of datedSales.slice(0, 3)) {
+          const item = document.createElement("li");
+          const price = document.createElement("strong");
+          const date = document.createElement("span");
+          const details = document.createElement("span");
+          price.textContent = currency.format(sale.price);
+          date.className = "result-date";
+          date.textContent = sale.saleDate;
+          details.className = "result-details";
+          details.textContent = `${sale.city}, ${sale.state} · ${sale.bedrooms} ${sale.bedrooms === 1 ? "bedroom" : "bedrooms"} · ${dayNumber.format(sale.distance)} mi to campus`;
+          item.append(price, date, details);
+          list.append(item);
+        }
+        if (!datedSales.length) {
+          const empty = document.createElement("li");
+          empty.className = "market-empty";
+          empty.textContent = "No sales with a recorded closing date match these filters.";
+          list.append(empty);
+        }
+      }
+
+      function renderDashboard() {
+        const records = filterSales(cityFilter.value);
+        const stats = summary(records);
+        document.getElementById("market-selected-label").textContent =
+          cityFilter.value || campusFilter.value || "All campus areas";
+        document.getElementById("market-sales-count").textContent = stats.sales.toLocaleString("en-US");
+        document.getElementById("market-median-price").textContent =
+          stats.medianPrice === null ? "—" : currency.format(stats.medianPrice);
+        document.getElementById("market-price-count").textContent = `${stats.validPrices.toLocaleString("en-US")} qualifying sales`;
+        document.getElementById("market-days").textContent = formatMedianDays(stats.medianDays);
+        document.getElementById("market-distance").textContent = formatMedianDistance(stats.medianDistance);
+        renderComparison(records);
+        renderMap();
+        renderPriceChart(records);
+        renderResults(records);
+      }
+
+      campusFilter.addEventListener("change", () => {
+        cityFilter.value = "";
+        refreshLocationOptions();
+        renderDashboard();
+      });
+      cityFilter.addEventListener("change", () => {
+        refreshComparisonOptions();
+        renderDashboard();
+      });
+      yearFilter.addEventListener("change", renderDashboard);
+      compareFilter.addEventListener("change", renderDashboard);
+      refreshLocationOptions();
+      renderDashboard();
+      dashboard.hidden = false;
     }
 
     function drawBars(svg, results, valueKey, formatter, barClass, description, highlightResult = null) {
@@ -1393,6 +1890,7 @@
 
     function render(analysis) {
       const { cityResults, campusResults, daysOnMarketResults, bedroomResults, cityDaysOnMarket, distanceSales, distanceBinCount, monthlySales, saleYears } = analysis;
+      renderMarketDashboard(analysis.dashboardSales);
       const results = cityResults;
       const medianRanked = results.filter(result => result.validMedian !== null)
         .sort((a, b) => b.validMedian - a.validMedian || a.city.localeCompare(b.city));
