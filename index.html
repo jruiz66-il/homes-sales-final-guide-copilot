@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Eight data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
+  <meta name="description" content="Nine data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
   <title>College-town home sales | Data report</title>
   <link rel="icon" href="data:,">
   <script>
@@ -187,9 +187,32 @@
       font: inherit;
     }
     .bedroom-picker select:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .monthly-picker { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0; }
+    .monthly-picker label { display: grid; gap: 6px; font-weight: 650; }
+    .monthly-picker select {
+      min-width: 180px;
+      padding: 8px 34px 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink);
+      background: var(--paper);
+      font: inherit;
+    }
+    .monthly-picker select:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
     svg.bedroom-chart { min-width: 1000px; }
     svg .bedroom-bar { fill: var(--blue); }
     svg .bedroom-lowest { fill: var(--dom-fastest); }
+    svg.monthly-chart { min-width: 1040px; }
+    svg .month-grid { stroke: var(--line); stroke-width: 1; }
+    svg .month-axis { stroke: var(--muted); stroke-width: 1.5; }
+    svg .month-tick { fill: var(--muted); font-size: 11px; }
+    svg .month-value { font-size: 11px; font-weight: 700; }
+    svg .month-bar { fill: var(--teal); }
+    svg .month-busiest { fill: var(--blue); }
+    svg .month-axis-title { fill: var(--muted); font-size: 12px; font-weight: 650; }
+    .monthly-legend { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--muted); font-size: .88rem; }
+    .monthly-swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--blue); }
+    tr.monthly-busiest-row td { color: var(--blue); font-weight: 750; }
     .price-range-picker { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0; }
     .price-range-picker label { display: grid; gap: 6px; font-weight: 650; }
     .price-range-picker input {
@@ -277,7 +300,7 @@
         <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
       </div>
       <h1>What do home sales tell us across college towns?</h1>
-      <p class="intro">Eight data-driven findings about home sales across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
+      <p class="intro">Nine data-driven findings about home sales across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
     </header>
     <main>
       <p id="load-status" class="status" role="status">Loading the home sales data…</p>
@@ -444,6 +467,36 @@
         </div>
         <p class="method-note">Each city median and sales count use only sales inside the entered range and the valid sale-price scope. Rows missing either list_date or contract_date are excluded. Both price endpoints are included; the valid sale-price scope remains $10,000–$5,000,000, inclusive.</p>
       </section>
+      <section id="q9" hidden>
+        <p class="section-kicker">Question 9</p>
+        <h2>For a selected city and year, how many sales were recorded in each month?</h2>
+        <div class="monthly-picker">
+          <label for="monthly-city">City
+            <select id="monthly-city" aria-describedby="monthly-selection-status"></select>
+          </label>
+          <label for="monthly-year">Year
+            <select id="monthly-year" aria-describedby="monthly-selection-status"></select>
+          </label>
+        </div>
+        <p id="monthly-selection-status" class="screen-reader-only" aria-live="polite"></p>
+        <h3 id="monthly-chart-title" class="chart-heading"></h3>
+        <p class="chart-note">Each bar counts rows with a valid sale date in that month. All sale prices are included.</p>
+        <div class="chart-wrap"><svg id="monthly-chart" class="monthly-chart"></svg></div>
+        <div class="monthly-legend" aria-label="Chart legend">
+          <i class="monthly-swatch" aria-hidden="true"></i>
+          <span>Busiest month or months</span>
+        </div>
+        <p id="q9-answer" class="answer" aria-live="polite"></p>
+        <button id="monthly-table-toggle" class="table-toggle" type="button" aria-controls="monthly-table-wrap" aria-expanded="false">View these numbers as a table as well</button>
+        <div id="monthly-table-wrap" class="table-wrap" hidden>
+          <table>
+            <caption id="monthly-table-caption" class="screen-reader-only"></caption>
+            <thead><tr><th scope="col">Month</th><th scope="col">Recorded sales</th></tr></thead>
+            <tbody id="monthly-table"></tbody>
+          </table>
+        </div>
+        <p class="method-note">Counts use every row with a valid sale_date for the selected city and year. No sale-price filter is applied. All twelve months are shown, including months with zero sales.</p>
+      </section>
     </main>
     <footer>
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -507,6 +560,14 @@
       const expanded = cityDaysTableToggle.getAttribute("aria-expanded") === "true";
       cityDaysTableWrap.hidden = expanded;
       cityDaysTableToggle.setAttribute("aria-expanded", String(!expanded));
+    });
+
+    const monthlyTableToggle = document.getElementById("monthly-table-toggle");
+    const monthlyTableWrap = document.getElementById("monthly-table-wrap");
+    monthlyTableToggle.addEventListener("click", () => {
+      const expanded = monthlyTableToggle.getAttribute("aria-expanded") === "true";
+      monthlyTableWrap.hidden = expanded;
+      monthlyTableToggle.setAttribute("aria-expanded", String(!expanded));
     });
 
     const DATA_URL = "data/college_town_home_sales.csv";
@@ -609,6 +670,8 @@
       const campuses = new Map();
       const daysByCampus = new Map();
       const daysByCity = new Map();
+      const monthlySales = new Map();
+      const saleYears = new Set();
       for (const [lineIndex, row] of rows.slice(1).entries()) {
         const city = row[cityIndex]?.trim();
         const state = row[stateIndex]?.trim();
@@ -623,12 +686,20 @@
         if (!city || !state || !campus || !Number.isFinite(price) || bedroomText === "" || !Number.isInteger(bedrooms) || bedrooms < 0) {
           throw new Error(`The data file has an invalid city, state, campus area, sale price, or bedroom count on row ${rowNumber}.`);
         }
-        if (saleDate && !/^\d{4}-\d{2}-\d{2}$/.test(saleDate)) {
-          throw new Error(`The data file has an invalid sale date on row ${rowNumber}.`);
-        }
+        const saleTimestamp = dateTimestamp(saleDate, rowNumber, "sale_date");
         const listTimestamp = dateTimestamp(listDate, rowNumber, "list_date");
         const contractTimestamp = dateTimestamp(contractDate, rowNumber, "contract_date");
         const name = `${city}, ${state}`;
+        if (saleTimestamp !== null) {
+          const date = new Date(saleTimestamp);
+          const saleYear = date.getUTCFullYear();
+          const monthIndex = date.getUTCMonth();
+          saleYears.add(saleYear);
+          if (!monthlySales.has(name)) monthlySales.set(name, new Map());
+          const cityYears = monthlySales.get(name);
+          if (!cityYears.has(saleYear)) cityYears.set(saleYear, Array(12).fill(0));
+          cityYears.get(saleYear)[monthIndex] += 1;
+        }
         if (!grouped.has(name)) grouped.set(name, []);
         grouped.get(name).push(price);
         if (!daysByCity.has(name)) daysByCity.set(name, []);
@@ -743,7 +814,15 @@
         };
       }).sort((a, b) => a.bedrooms - b.bedrooms);
       const cityDaysOnMarket = [...daysByCity].map(([city, sales]) => ({ city, sales }));
-      return { cityResults, campusResults, daysOnMarketResults, bedroomResults, cityDaysOnMarket };
+      return {
+        cityResults,
+        campusResults,
+        daysOnMarketResults,
+        bedroomResults,
+        cityDaysOnMarket,
+        monthlySales,
+        saleYears: [...saleYears].sort((a, b) => a - b)
+      };
     }
 
     function svgElement(tag, attributes = {}, text = "") {
@@ -1045,8 +1124,63 @@
       svg.append(svgElement("text", { x: plotStart + plotWidth / 2, y: chartHeight - 3, "text-anchor": "middle", class: "days-axis-title" }, "Median days from listing to contract"));
     }
 
+    function drawMonthlySalesChart(svg, counts, city, year, busiestMonths) {
+      const width = 1080;
+      const height = 440;
+      const margin = { top: 32, right: 24, bottom: 88, left: 66 };
+      const plotWidth = width - margin.left - margin.right;
+      const plotHeight = height - margin.top - margin.bottom;
+      const baseline = margin.top + plotHeight;
+      const maximum = Math.max(...counts);
+      const axisMaximum = Math.max(1, Math.ceil(maximum / 5) * 5);
+      const tickStep = Math.max(1, Math.ceil(axisMaximum / 5));
+      const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      const busiest = new Set(busiestMonths);
+      svg.replaceChildren();
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", `Monthly sales for ${city} in ${year}; ${busiestMonths.length ? `busiest ${busiestMonths.length === 1 ? "month" : "months"}: ${busiestMonths.map(index => monthNames[index]).join(", ")}` : "no sales recorded"}.`);
+
+      for (let tick = 0; tick <= axisMaximum; tick += tickStep) {
+        const y = baseline - tick / axisMaximum * plotHeight;
+        svg.append(
+          svgElement("line", { x1: margin.left, y1: y, x2: width - margin.right, y2: y, class: "month-grid" }),
+          svgElement("text", { x: margin.left - 10, y: y + 4, "text-anchor": "end", class: "month-tick" }, String(tick))
+        );
+      }
+      svg.append(
+        svgElement("line", { x1: margin.left, y1: margin.top, x2: margin.left, y2: baseline, class: "month-axis" }),
+        svgElement("line", { x1: margin.left, y1: baseline, x2: width - margin.right, y2: baseline, class: "month-axis" })
+      );
+
+      const monthWidth = plotWidth / monthNames.length;
+      const barWidth = Math.min(46, monthWidth * 0.62);
+      counts.forEach((count, index) => {
+        const center = margin.left + monthWidth * (index + 0.5);
+        const barHeight = count / axisMaximum * plotHeight;
+        const isBusiest = maximum > 0 && busiest.has(index);
+        const bar = svgElement("rect", {
+          x: center - barWidth / 2,
+          y: baseline - barHeight,
+          width: barWidth,
+          height: barHeight,
+          class: isBusiest ? "month-bar month-busiest" : "month-bar"
+        });
+        bar.append(svgElement("title", {}, `${monthNames[index]}: ${formatSales(count)}${isBusiest ? " (busiest)" : ""}`));
+        svg.append(
+          bar,
+          svgElement("text", { x: center, y: Math.max(14, baseline - barHeight - 8), "text-anchor": "middle", class: "month-value" }, String(count)),
+          svgElement("text", { x: center, y: baseline + 23, "text-anchor": "middle", class: "month-tick" }, monthNames[index])
+        );
+      });
+      svg.append(
+        svgElement("text", { x: 18, y: margin.top + plotHeight / 2, transform: `rotate(-90 18 ${margin.top + plotHeight / 2})`, "text-anchor": "middle", class: "month-axis-title" }, "Sales"),
+        svgElement("text", { x: margin.left + plotWidth / 2, y: height - 12, "text-anchor": "middle", class: "month-axis-title" }, `Month of sale (${year})`)
+      );
+    }
+
     function render(analysis) {
-      const { cityResults, campusResults, daysOnMarketResults, bedroomResults, cityDaysOnMarket } = analysis;
+      const { cityResults, campusResults, daysOnMarketResults, bedroomResults, cityDaysOnMarket, monthlySales, saleYears } = analysis;
       const results = cityResults;
       const medianRanked = results.filter(result => result.validMedian !== null)
         .sort((a, b) => b.validMedian - a.validMedian || a.city.localeCompare(b.city));
@@ -1373,6 +1507,78 @@
       });
       renderCityDays(minimumPriceInput.valueAsNumber, maximumPriceInput.valueAsNumber);
 
+      const monthlyCitySelect = document.getElementById("monthly-city");
+      const monthlyYearSelect = document.getElementById("monthly-year");
+      const monthlyCityOptions = [...cityResults].map(result => result.city).sort((a, b) => a.localeCompare(b));
+      for (const city of monthlyCityOptions) {
+        const option = document.createElement("option");
+        option.value = city;
+        option.textContent = city;
+        monthlyCitySelect.append(option);
+      }
+      for (const year of saleYears) {
+        const option = document.createElement("option");
+        option.value = String(year);
+        option.textContent = String(year);
+        monthlyYearSelect.append(option);
+      }
+      const citySalesTotal = city => [...(monthlySales.get(city)?.values() ?? [])]
+        .reduce((total, counts) => total + counts.reduce((monthTotal, count) => monthTotal + count, 0), 0);
+      const defaultCity = [...monthlyCityOptions].sort((a, b) => citySalesTotal(b) - citySalesTotal(a) || a.localeCompare(b))[0];
+      const defaultYear = [...(monthlySales.get(defaultCity)?.entries() ?? [])]
+        .sort(([yearA, countsA], [yearB, countsB]) => {
+          const totalA = countsA.reduce((total, count) => total + count, 0);
+          const totalB = countsB.reduce((total, count) => total + count, 0);
+          return totalB - totalA || yearB - yearA;
+        })[0][0];
+      monthlyCitySelect.value = defaultCity;
+      monthlyYearSelect.value = String(defaultYear);
+      const renderMonthlySales = () => {
+        const city = monthlyCitySelect.value;
+        const year = Number(monthlyYearSelect.value);
+        const counts = monthlySales.get(city)?.get(year) ?? Array(12).fill(0);
+        const maximum = Math.max(...counts);
+        const busiestMonths = maximum > 0 ? counts.flatMap((count, index) => count === maximum ? [index] : []) : [];
+        const totalSales = counts.reduce((total, count) => total + count, 0);
+        const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        document.getElementById("monthly-chart-title").textContent = `Sales recorded each month in ${city} in ${year}`;
+        drawMonthlySalesChart(document.getElementById("monthly-chart"), counts, city, year, busiestMonths);
+
+        const answer = document.getElementById("q9-answer");
+        answer.replaceChildren();
+        const monthlySummary = counts.map((count, index) => `${monthNames[index]}: ${count.toLocaleString("en-US")}`).join("; ");
+        answer.append(document.createTextNode(
+          totalSales === 0
+            ? `No sales were recorded in ${city} in ${year}. Monthly sales were: ${monthlySummary}.`
+            : `In ${city} in ${year}, monthly sales were: ${monthlySummary}. `
+        ));
+        if (busiestMonths.length) {
+          const busiestDescription = busiestMonths.map(index => monthNames[index]).join(" and ");
+          const result = document.createElement("strong");
+          result.textContent = `${busiestDescription} ${busiestMonths.length === 1 ? "was" : "were"} busiest with ${formatSales(maximum)}.`;
+          answer.append(result);
+        }
+
+        const tableCaption = document.getElementById("monthly-table-caption");
+        tableCaption.textContent = `Monthly recorded sales in ${city} in ${year}`;
+        const table = document.getElementById("monthly-table");
+        table.replaceChildren();
+        counts.forEach((count, index) => {
+          const row = document.createElement("tr");
+          if (busiestMonths.includes(index)) row.className = "monthly-busiest-row";
+          for (const value of [monthNames[index], count.toLocaleString("en-US")]) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
+          }
+          table.append(row);
+        });
+        document.getElementById("monthly-selection-status").textContent = `Showing ${city} sales in ${year}.`;
+      };
+      monthlyCitySelect.addEventListener("change", renderMonthlySales);
+      monthlyYearSelect.addEventListener("change", renderMonthlySales);
+      renderMonthlySales();
+
       document.getElementById("load-status").hidden = true;
       document.getElementById("q1").hidden = false;
       document.getElementById("q2").hidden = false;
@@ -1382,6 +1588,7 @@
       document.getElementById("q6").hidden = false;
       document.getElementById("q7").hidden = false;
       document.getElementById("q8").hidden = false;
+      document.getElementById("q9").hidden = false;
     }
 
     fetch(DATA_URL)
