@@ -58,3 +58,29 @@ When you are done, commit the changes and open a pull request into main."
   ```
 - **Agent produced:** Added Q7 with an exact-bedroom selector, city median-price bars and counts, a lowest-price answer, and a table that updates with the selection. It uses the report's $10,000–$5,000,000 valid-price range and lists cities with zero qualifying sales in the table.
 - **Checked or changed:** Independently computed medians from the CSV and verified the displayed lowest results for 1, 2, 3, and 34 bedrooms. In the browser, changing the selector updated the answer, chart, and 18-row table; cities without one-bedroom sales appeared with zero counts. JavaScript syntax, unique IDs, `git diff --check`, and the browser console passed.
+
+## 2026-12-06: City median days on market by price range
+
+- **Asked:**
+  ```text
+  Read AGENTS.md first. My report page is already on main. Q8. For a selected price range, which city has the shortest median days on market? Show every city's median days on market and the number of sales used.
+
+  Requirements:
+
+  Allow visitors to enter any minimum and maximum price, not only preset ranges.
+
+  Include both endpoints of the selected price range.
+
+  Calculate days on market as contract_date minus list_date.
+
+  Only include rows with both dates.
+
+  Identify the city with the shortest median days on market.
+
+   apply the valid sale-price rule of $10,000 to $5,000,000, inclusive. Do not count sales outside that scope, even if a visitor enters a higher price.
+  The user should be able to write a minimum price and a maximum price on their own and the visualization should the show and change based on the users input. The visualization should also be a dot. Where there is a line for each location connecting to the dot and then the shortest medians should also be colored Following with the visualization, I also want you to include a written answer following the visualization and answer the question as well. The answer should answer the main question. Additionally, the users should have the option to view the information in a table as well. Where there should be a button labeled “View these numbers as a table as well”
+
+  When you are done, commit the changes and open a pull request into main.
+  ```
+- **Agent produced:** Added Q8 with editable price inputs, a per-city days-on-market dot chart and counts, a shortest-median answer, and a table toggle. Filters include both entered endpoints while capping eligible prices at $10,000–$5,000,000 and excluding rows missing either date.
+- **Checked or changed:** Independently recomputed all 18 city medians and counts from the CSV (28,028 qualifying dated sales); the browser output matched. Verified that a $1,000,000–$1,000,000 range includes that endpoint, a maximum above $5 million returns the same results as the cap, an out-of-scope range returns no sales, the table toggles, and the browser console is clean.

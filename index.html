@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Seven data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
+  <meta name="description" content="Eight data-driven findings about home sales across 18 college-town cities and 11 campus areas.">
   <title>College-town home sales | Data report</title>
   <link rel="icon" href="data:,">
   <script>
@@ -190,6 +190,37 @@
     svg.bedroom-chart { min-width: 1000px; }
     svg .bedroom-bar { fill: var(--blue); }
     svg .bedroom-lowest { fill: var(--dom-fastest); }
+    .price-range-picker { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0; }
+    .price-range-picker label { display: grid; gap: 6px; font-weight: 650; }
+    .price-range-picker input {
+      width: 180px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink);
+      background: var(--paper);
+      font: inherit;
+    }
+    .price-range-picker input:focus-visible,
+    .price-range-picker button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .price-range-picker button {
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--ink);
+      background: var(--paper);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .price-range-picker button:hover { background: var(--track); }
+    .price-range-status { margin: 0 0 18px; color: var(--muted); font-size: .88rem; }
+    svg.city-days-chart { min-width: 1000px; }
+    svg .city-days-line { stroke: var(--dom-other); stroke-width: 3; }
+    svg .city-days-fastest-line { stroke: var(--dom-fastest); }
+    svg .city-days-dot { fill: var(--dom-other); stroke: var(--paper); stroke-width: 2; }
+    svg .city-days-fastest { fill: var(--dom-fastest); stroke: var(--paper); stroke-width: 2; }
+    svg .city-days-empty { fill: var(--muted); font-size: 12px; }
     .table-toggle {
       margin-top: 20px;
       padding: 10px 14px;
@@ -246,7 +277,7 @@
         <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
       </div>
       <h1>What do home sales tell us across college towns?</h1>
-      <p class="intro">Six comparisons of home sales across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
+      <p class="intro">Eight data-driven findings about home sales across 18 college towns and 11 campus areas, computed from the dataset in your browser.</p>
     </header>
     <main>
       <p id="load-status" class="status" role="status">Loading the home sales data…</p>
@@ -382,6 +413,37 @@
         </div>
         <p class="method-note">A qualifying sale has exactly the selected number of bedrooms and a sale_price from $10,000 to $5,000,000, inclusive. Each city's median and sales count use only those qualifying sales. All cities are listed; a city with no qualifying sales has no median and is shown with a count of zero. The chart includes cities with at least one qualifying sale.</p>
       </section>
+      <section id="q8" hidden>
+        <p class="section-kicker">Question 8</p>
+        <h2>For a selected price range, which city has the shortest median days on market?</h2>
+        <form id="price-range-form" class="price-range-picker">
+          <label for="price-minimum">Minimum sale price ($)
+            <input id="price-minimum" name="minimum" type="number" step="any" value="10000" required>
+          </label>
+          <label for="price-maximum">Maximum sale price ($)
+            <input id="price-maximum" name="maximum" type="number" step="any" value="5000000" required>
+          </label>
+          <button type="submit">Update results</button>
+        </form>
+        <p id="price-range-status" class="price-range-status" role="status" aria-live="polite"></p>
+        <h3 class="chart-heading">Median days on market by city</h3>
+        <p class="chart-note">Each city's line runs from zero to its median dot. Both selected price endpoints are included. Only sale prices from $10,000 to $5,000,000, inclusive, are eligible, even if the entered range extends beyond those limits. Days on market is contract date minus list date; both dates are required.</p>
+        <div class="chart-wrap"><svg id="city-days-chart" class="city-days-chart"></svg></div>
+        <div class="rank-legend" aria-label="Median days on market legend">
+          <span><i class="tax-swatch lowest" aria-hidden="true"></i>Shortest median</span>
+          <span><i class="tax-swatch other" aria-hidden="true"></i>Other city medians</span>
+        </div>
+        <p id="q8-answer" class="answer"></p>
+        <button id="city-days-table-toggle" class="table-toggle" type="button" aria-controls="city-days-table-wrap" aria-expanded="false">View these numbers as a table as well</button>
+        <div id="city-days-table-wrap" class="table-wrap" hidden>
+          <table>
+            <caption class="screen-reader-only">Median days on market and sales used by city for the selected sale-price range</caption>
+            <thead><tr><th scope="col">City</th><th scope="col">Median days on market</th><th scope="col">Sales used</th></tr></thead>
+            <tbody id="city-days-table"></tbody>
+          </table>
+        </div>
+        <p class="method-note">Each city median and sales count use only sales inside the entered range and the valid sale-price scope. Rows missing either list_date or contract_date are excluded. Both price endpoints are included; the valid sale-price scope remains $10,000–$5,000,000, inclusive.</p>
+      </section>
     </main>
     <footer>
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -437,6 +499,14 @@
       const expanded = bedroomTableToggle.getAttribute("aria-expanded") === "true";
       bedroomTableWrap.hidden = expanded;
       bedroomTableToggle.setAttribute("aria-expanded", String(!expanded));
+    });
+
+    const cityDaysTableToggle = document.getElementById("city-days-table-toggle");
+    const cityDaysTableWrap = document.getElementById("city-days-table-wrap");
+    cityDaysTableToggle.addEventListener("click", () => {
+      const expanded = cityDaysTableToggle.getAttribute("aria-expanded") === "true";
+      cityDaysTableWrap.hidden = expanded;
+      cityDaysTableToggle.setAttribute("aria-expanded", String(!expanded));
     });
 
     const DATA_URL = "data/college_town_home_sales.csv";
@@ -538,6 +608,7 @@
       const bedroomGroups = new Map();
       const campuses = new Map();
       const daysByCampus = new Map();
+      const daysByCity = new Map();
       for (const [lineIndex, row] of rows.slice(1).entries()) {
         const city = row[cityIndex]?.trim();
         const state = row[stateIndex]?.trim();
@@ -560,6 +631,7 @@
         const name = `${city}, ${state}`;
         if (!grouped.has(name)) grouped.set(name, []);
         grouped.get(name).push(price);
+        if (!daysByCity.has(name)) daysByCity.set(name, []);
         if (price >= PRICE_MIN && price <= PRICE_MAX) {
           if (!bedroomGroups.has(bedrooms)) bedroomGroups.set(bedrooms, new Map());
           const citiesForBedrooms = bedroomGroups.get(bedrooms);
@@ -587,6 +659,10 @@
         if (listTimestamp !== null && contractTimestamp !== null) {
           if (!daysByCampus.has(campus)) daysByCampus.set(campus, []);
           daysByCampus.get(campus).push((contractTimestamp - listTimestamp) / 86400000);
+          daysByCity.get(name).push({
+            price,
+            days: (contractTimestamp - listTimestamp) / 86400000
+          });
         }
         const year = saleDate.slice(0, 4);
         if ((year === "2024" || year === "2025") && price >= PRICE_MIN && price <= PRICE_MAX) {
@@ -666,7 +742,8 @@
           cities
         };
       }).sort((a, b) => a.bedrooms - b.bedrooms);
-      return { cityResults, campusResults, daysOnMarketResults, bedroomResults };
+      const cityDaysOnMarket = [...daysByCity].map(([city, sales]) => ({ city, sales }));
+      return { cityResults, campusResults, daysOnMarketResults, bedroomResults, cityDaysOnMarket };
     }
 
     function svgElement(tag, attributes = {}, text = "") {
@@ -919,8 +996,57 @@
       });
     }
 
+    function drawCityDaysDotChart(svg, results, minimumPrice, maximumPrice) {
+      const width = 1280;
+      const labelX = 270;
+      const plotStart = 300;
+      const plotWidth = 640;
+      const rowHeight = 32;
+      const top = 36;
+      const axisHeight = 58;
+      const chartHeight = top + results.length * rowHeight + axisHeight;
+      const medians = results.filter(result => result.median !== null).map(result => result.median);
+      const maxDays = Math.max(...medians, 1);
+      const axisMax = Math.ceil(maxDays / 10) * 10 || 10;
+      const fastestDays = medians.length ? Math.min(...medians) : null;
+      const description = `Median days on market by city for sales within the selected ${currency.format(minimumPrice)} to ${currency.format(maximumPrice)} range and the valid ${currency.format(PRICE_MIN)} to ${currency.format(PRICE_MAX)} sale-price scope`;
+      svg.replaceChildren();
+      svg.setAttribute("viewBox", `0 0 ${width} ${chartHeight}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", description);
+      svg.append(svgElement("title", {}, description));
+      svg.append(svgElement("desc", {}, results.map(result =>
+        result.median === null
+          ? `${result.city}: no qualifying sales.`
+          : `${result.city}: median ${formatDays(result.median)} across ${formatSales(result.sales)}.`
+      ).join(" ")));
+
+      for (let tick = 0; tick <= 4; tick += 1) {
+        const value = axisMax * tick / 4;
+        const x = plotStart + value / axisMax * plotWidth;
+        svg.append(svgElement("line", { x1: x, y1: top - 12, x2: x, y2: top + results.length * rowHeight, class: "days-grid" }));
+        svg.append(svgElement("text", { x, y: top + results.length * rowHeight + 20, "text-anchor": "middle", class: "days-tick" }, dayNumber.format(value)));
+      }
+
+      results.forEach((result, index) => {
+        const y = top + index * rowHeight;
+        svg.append(svgElement("text", { x: labelX - 12, y: y + 5, "text-anchor": "end", class: "city-label" }, result.city));
+        if (result.median === null) {
+          svg.append(svgElement("text", { x: plotStart, y: y + 5, class: "city-days-empty" }, "No matching sales"));
+          return;
+        }
+        const x = plotStart + result.median / axisMax * plotWidth;
+        const isFastest = result.median === fastestDays;
+        svg.append(svgElement("line", { x1: plotStart, y1: y, x2: x, y2: y, class: isFastest ? "city-days-line city-days-fastest-line" : "city-days-line" }));
+        svg.append(svgElement("circle", { cx: x, cy: y, r: 7, class: isFastest ? "city-days-fastest" : "city-days-dot" }));
+        svg.append(svgElement("text", { x: plotStart + plotWidth + 14, y: y + 5, class: "metric-label" },
+          `${formatDays(result.median)} · ${formatSales(result.sales)}`));
+      });
+      svg.append(svgElement("text", { x: plotStart + plotWidth / 2, y: chartHeight - 3, "text-anchor": "middle", class: "days-axis-title" }, "Median days from listing to contract"));
+    }
+
     function render(analysis) {
-      const { cityResults, campusResults, daysOnMarketResults, bedroomResults } = analysis;
+      const { cityResults, campusResults, daysOnMarketResults, bedroomResults, cityDaysOnMarket } = analysis;
       const results = cityResults;
       const medianRanked = results.filter(result => result.validMedian !== null)
         .sort((a, b) => b.validMedian - a.validMedian || a.city.localeCompare(b.city));
@@ -1174,6 +1300,79 @@
       bedroomSelect.addEventListener("change", renderBedroomResults);
       renderBedroomResults();
 
+      const priceRangeForm = document.getElementById("price-range-form");
+      const minimumPriceInput = document.getElementById("price-minimum");
+      const maximumPriceInput = document.getElementById("price-maximum");
+      const priceRangeStatus = document.getElementById("price-range-status");
+      const renderCityDays = (minimumPrice, maximumPrice) => {
+        if (minimumPrice > maximumPrice) {
+          priceRangeStatus.textContent = "Results were not updated. The minimum price must be less than or equal to the maximum price; the chart still shows the last valid range.";
+          return;
+        }
+        const effectiveMinimum = Math.max(minimumPrice, PRICE_MIN);
+        const effectiveMaximum = Math.min(maximumPrice, PRICE_MAX);
+        const results = cityDaysOnMarket.map(({ city, sales }) => {
+          const matchingDays = effectiveMinimum <= effectiveMaximum
+            ? sales.filter(sale => sale.price >= effectiveMinimum && sale.price <= effectiveMaximum).map(sale => sale.days)
+            : [];
+          return {
+            city,
+            sales: matchingDays.length,
+            median: matchingDays.length ? median(matchingDays) : null
+          };
+        }).sort((a, b) => {
+          if (a.median === null || b.median === null) {
+            return a.median === b.median ? a.city.localeCompare(b.city) : a.median === null ? 1 : -1;
+          }
+          return a.median - b.median || a.city.localeCompare(b.city);
+        });
+        drawCityDaysDotChart(document.getElementById("city-days-chart"), results, minimumPrice, maximumPrice);
+
+        const winners = results.filter(result => result.median !== null && result.median === results[0]?.median);
+        const answer = document.getElementById("q8-answer");
+        answer.replaceChildren();
+        if (winners.length) {
+          const winner = document.createElement("strong");
+          winner.textContent = winners.map(result => `${result.city} (${formatSales(result.sales)})`).join(", ");
+          answer.append(winner, document.createTextNode(
+            `${winners.length === 1 ? " has" : " share"} the shortest median days on market at ${formatDays(winners[0].median)}.`
+          ));
+        } else {
+          answer.textContent = "No sales in this price range have both a list date and a contract date, so no city median can be calculated.";
+        }
+
+        const table = document.getElementById("city-days-table");
+        table.replaceChildren();
+        for (const result of results) {
+          const row = document.createElement("tr");
+          const values = [
+            result.city,
+            result.median === null ? "—" : dayNumber.format(result.median),
+            result.sales.toLocaleString("en-US")
+          ];
+          for (const value of values) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
+          }
+          table.append(row);
+        }
+        priceRangeStatus.textContent = effectiveMinimum <= effectiveMaximum
+          ? `Showing sales priced from ${currency.format(effectiveMinimum)} to ${currency.format(effectiveMaximum)}, inclusive, within the valid sale-price scope of ${currency.format(PRICE_MIN)} to ${currency.format(PRICE_MAX)}.`
+          : `The entered range contains no valid sale prices within the ${currency.format(PRICE_MIN)} to ${currency.format(PRICE_MAX)} scope.`;
+      };
+      priceRangeForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const minimumPrice = minimumPriceInput.valueAsNumber;
+        const maximumPrice = maximumPriceInput.valueAsNumber;
+        if (!Number.isFinite(minimumPrice) || !Number.isFinite(maximumPrice)) {
+          priceRangeStatus.textContent = "Results were not updated. Enter a valid minimum and maximum sale price; the chart still shows the last valid range.";
+          return;
+        }
+        renderCityDays(minimumPrice, maximumPrice);
+      });
+      renderCityDays(minimumPriceInput.valueAsNumber, maximumPriceInput.valueAsNumber);
+
       document.getElementById("load-status").hidden = true;
       document.getElementById("q1").hidden = false;
       document.getElementById("q2").hidden = false;
@@ -1182,6 +1381,7 @@
       document.getElementById("q5").hidden = false;
       document.getElementById("q6").hidden = false;
       document.getElementById("q7").hidden = false;
+      document.getElementById("q8").hidden = false;
     }
 
     fetch(DATA_URL)
