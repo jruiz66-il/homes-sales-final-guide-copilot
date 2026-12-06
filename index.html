@@ -551,12 +551,12 @@
       </section>
       <section id="q10" hidden>
         <p class="section-kicker">Question 10</p>
-        <h2>For a selected campus area, maximum budget, and minimum bedroom count, what is the median distance to campus, and how many sales meet the conditions?</h2>
+        <h2>For the selected campus area, maximum budget in US dollars, and minimum number of bedrooms, what is the median straight-line distance to campus in miles, and how many sales meet those conditions?</h2>
         <div class="distance-picker">
           <label for="distance-campus">Campus area
             <select id="distance-campus" aria-describedby="distance-selection-status"></select>
           </label>
-          <label for="maximum-budget">Maximum budget ($)
+          <label for="maximum-budget">Maximum budget (US dollars)
             <input id="maximum-budget" name="maximum-budget" type="number" min="0" step="any" value="5000000" required aria-describedby="distance-selection-status">
           </label>
           <label for="minimum-bedrooms">Minimum bedrooms
@@ -565,10 +565,10 @@
         </div>
         <p id="distance-selection-status" class="price-range-status" role="status" aria-live="polite"></p>
         <h3 id="distance-chart-title" class="chart-heading"></h3>
-        <p class="chart-note">Each bar counts matching sales in a one-mile distance bin. The maximum-budget endpoint is included.</p>
+        <p class="chart-note">Each bar counts matching sales in a one-mile straight-line distance band. The x-axis shows straight-line miles to campus, and the maximum-budget endpoint is included.</p>
         <div class="chart-wrap"><svg id="distance-chart" class="distance-chart"></svg></div>
         <p id="q10-answer" class="answer" aria-live="polite"></p>
-        <p class="method-note">A sale qualifies when its campus area matches the selection, its sale_price is from $10,000 to $5,000,000 inclusive and does not exceed the entered maximum budget, and its beds value is at least the selected minimum. The median uses miles_to_campus for all qualifying sales. Results and the histogram update automatically as the selections change.</p>
+        <p class="method-note">A sale qualifies when its campus area matches the selection, its sale_price is from $10,000 to $5,000,000 inclusive and does not exceed the entered maximum budget, and its beds value is at least the selected minimum. The median uses miles_to_campus for all qualifying sales. Results and the bar chart update automatically as the selections change.</p>
       </section>
     </main>
     <footer>
@@ -1350,9 +1350,9 @@
       svg.replaceChildren();
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
       svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", `Histogram of matching home-sale distances to ${campus}.`);
+      svg.setAttribute("aria-label", `Bar chart of matching home-sale straight-line distances to ${campus}.`);
       svg.append(
-        svgElement("title", {}, `Distance to campus for matching homes near ${campus}`),
+        svgElement("title", {}, `Straight-line distance to campus for matching homes near ${campus}`),
         svgElement("desc", {}, description)
       );
 
@@ -1387,7 +1387,7 @@
       });
       svg.append(
         svgElement("text", { x: 18, y: margin.top + plotHeight / 2, transform: `rotate(-90 18 ${margin.top + plotHeight / 2})`, "text-anchor": "middle", class: "distance-axis-title" }, "Matching sales"),
-        svgElement("text", { x: margin.left + plotWidth / 2, y: height - 12, "text-anchor": "middle", class: "distance-axis-title" }, "Distance to campus (miles)")
+        svgElement("text", { x: margin.left + plotWidth / 2, y: height - 12, "text-anchor": "middle", class: "distance-axis-title" }, "Straight-line distance to campus (miles)")
       );
     }
 
@@ -1854,7 +1854,7 @@
         const busiestDistanceBands = busiestDistanceBin > 0
           ? counts.flatMap((count, index) => count === busiestDistanceBin ? [`${index}–${index + 1} miles`] : [])
           : [];
-        document.getElementById("distance-chart-title").textContent = `Distance to campus for matching homes near ${campus}`;
+        document.getElementById("distance-chart-title").textContent = `Straight-line distance to campus for matching homes near ${campus}`;
         drawDistanceHistogram(document.getElementById("distance-chart"), counts, campus);
         const answer = document.getElementById("q10-answer");
         if (matchingSales.length) {
@@ -1864,11 +1864,11 @@
             document.createTextNode(`${formatSales(matchingSales.length)} meet the conditions for ${campus} homes with at least ${minimumBedrooms} bedrooms and a maximum budget of ${currency.format(maximumBudget)} (eligible prices are ${currency.format(PRICE_MIN)} through ${currency.format(effectiveMaximum)}, inclusive). The median straight-line distance to campus is `),
             medianDistance,
             document.createTextNode(`, meaning at least half of these sales are at or below that distance and at least half at or above it. ${busiestDistanceBands.length === 1
-              ? `The tallest histogram bar is the ${busiestDistanceBands[0]} band, with ${formatSales(busiestDistanceBin)} (${percent.format(busiestDistanceBin / matchingSales.length * 100)}% of the selected sales).`
-              : `The tallest histogram bars are the ${busiestDistanceBands.join(" and ")} bands, with ${formatSales(busiestDistanceBin)} each (${percent.format(busiestDistanceBin * busiestDistanceBands.length / matchingSales.length * 100)}% combined).`} The histogram groups straight-line miles into one-mile bands; it is not a driving-distance or commute-time measure. Changing the filters changes which sold homes are represented, not the distance of every home in the campus area.`)
+              ? `The tallest bar is the ${busiestDistanceBands[0]} band, with ${formatSales(busiestDistanceBin)} (${percent.format(busiestDistanceBin / matchingSales.length * 100)}% of the selected sales).`
+              : `The tallest bars are the ${busiestDistanceBands.join(" and ")} bands, with ${formatSales(busiestDistanceBin)} each (${percent.format(busiestDistanceBin * busiestDistanceBands.length / matchingSales.length * 100)}% combined).`} The bar chart groups straight-line miles into one-mile bands; it is not a driving-distance or commute-time measure. Changing the filters changes which sold homes are represented, not the distance of every home in the campus area.`)
           );
         } else {
-          answer.textContent = `0 sales meet the conditions for ${campus} homes with at least ${minimumBedrooms} bedrooms and a maximum budget of ${currency.format(maximumBudget)}. Eligible sale prices must be at least ${currency.format(PRICE_MIN)}, no more than ${currency.format(PRICE_MAX)}, and within the budget; with no matching homes there is no median distance or populated histogram band to interpret.`;
+          answer.textContent = `0 sales meet the conditions for ${campus} homes with at least ${minimumBedrooms} bedrooms and a maximum budget of ${currency.format(maximumBudget)}. Eligible sale prices must be at least ${currency.format(PRICE_MIN)}, no more than ${currency.format(PRICE_MAX)}, and within the budget; with no matching homes there is no median distance or populated distance band to interpret.`;
         }
         distanceStatus.textContent =
           `Showing ${campus} sales with at least ${minimumBedrooms} bedrooms, priced from ${currency.format(PRICE_MIN)} through ${currency.format(effectiveMaximum)}, inclusive.`;
