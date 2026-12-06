@@ -135,6 +135,20 @@
     .chart-legend { margin: 12px 0 0; color: var(--muted); font-size: .88rem; }
     .chart-legend span { display: inline-flex; align-items: center; gap: 7px; }
     .median-highlight-swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--median-highlight); }
+    svg.gap-chart { min-width: 1000px; }
+    svg .gap-grid { stroke: var(--line); stroke-width: 1; }
+    svg .gap-connector { stroke: var(--muted); stroke-width: 2; }
+    svg .gap-connector-highlight { stroke: var(--median-highlight); stroke-width: 4; }
+    svg .gap-median { fill: var(--blue); stroke: var(--paper); stroke-width: 2; }
+    svg .gap-mean { fill: var(--teal); stroke: var(--paper); stroke-width: 2; }
+    svg .gap-tick { fill: var(--muted); font-size: 11px; }
+    svg .gap-axis-title { fill: var(--muted); font-size: 12px; font-weight: 650; }
+    .gap-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+    .gap-legend span { align-items: center; }
+    .gap-swatch { width: 12px; height: 12px; border: 2px solid var(--paper); border-radius: 50%; }
+    .gap-swatch.median { background: var(--blue); }
+    .gap-swatch.mean { background: var(--teal); }
+    .gap-swatch.largest { width: 18px; height: 3px; border: 0; border-radius: 0; background: var(--median-highlight); }
     svg.slope-chart { min-width: 820px; }
     svg .rank-line { fill: none; stroke-width: 2.5; }
     svg .rank-point { stroke: var(--paper); stroke-width: 2; }
@@ -344,16 +358,22 @@
         <p class="section-kicker">Question 2</p>
         <h2>Where is the mean furthest above the median?</h2>
         <p id="q2-answer" class="answer"></p>
-        <h3 class="chart-heading">Mean–median gap as a share of the median</h3>
-        <p class="chart-note">For each city: (mean sale price − median sale price) ÷ median sale price. All sale prices are included.</p>
-        <div class="chart-wrap"><svg id="gap-chart"></svg></div>
+        <h3 class="chart-heading">Mean and median sale price by city</h3>
+        <p class="chart-note">Each dumbbell connects a city's median and mean sale price. The percentage gap is (mean − median) ÷ median; all rows are included, with no price rule.</p>
+        <div class="chart-wrap"><svg id="gap-chart" class="gap-chart"></svg></div>
+        <div class="chart-legend gap-legend" aria-label="Mean and median chart legend">
+          <span><i class="gap-swatch median" aria-hidden="true"></i>Median</span>
+          <span><i class="gap-swatch mean" aria-hidden="true"></i>Mean</span>
+          <span><i class="gap-swatch largest" aria-hidden="true"></i>Largest gap (highlighted city)</span>
+        </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th scope="col">City</th><th scope="col">Mean sale price</th><th scope="col">Median sale price</th><th scope="col">Mean above median</th></tr></thead>
+            <caption class="screen-reader-only">Mean and median sale price and mean-above-median percentage for each city, using all rows with no price rule</caption>
+            <thead><tr><th scope="col">City</th><th scope="col">Mean sale price</th><th scope="col">Median sale price</th><th scope="col">Mean above median (%)</th></tr></thead>
             <tbody id="mean-median-table"></tbody>
           </table>
         </div>
-        <p class="method-note">All rows are included in these means and medians; no price rule is applied.</p>
+        <p class="method-note">All rows are included in these means and medians; no price rule is applied. The data description notes that some recorded sale prices are implausible.</p>
       </section>
       <section id="q3" hidden>
         <p class="section-kicker">Question 3</p>
@@ -920,6 +940,75 @@
       });
     }
 
+    function drawMeanMedianDumbbell(svg, results, largestGap) {
+      const width = 1160;
+      const top = 36;
+      const rowHeight = 34;
+      const labelX = 270;
+      const plotStart = 300;
+      const plotWidth = 640;
+      const axisMax = Math.ceil(Math.max(...results.flatMap(result => [result.mean, result.median])) / 200000) * 200000;
+      const x = value => plotStart + value / axisMax * plotWidth;
+      const axisY = top + results.length * rowHeight + 10;
+      const height = axisY + 48;
+      const description = "Dumbbell chart comparing the mean and median sale price for every city, using all recorded sale prices and no price rule.";
+      svg.replaceChildren();
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", description);
+      svg.append(svgElement("title", {}, "Mean and median sale price by city"));
+      svg.append(svgElement("desc", {}, results.map(result =>
+        `${result.city}: median ${currency.format(result.median)}, mean ${preciseCurrency.format(result.mean)}, mean ${percent.format(result.gapPercent)} percent above the median.`
+      ).join(" ")));
+
+      const tickStep = axisMax / 5;
+      for (let tick = 0; tick <= 5; tick += 1) {
+        const value = tickStep * tick;
+        const tickX = x(value);
+        svg.append(
+          svgElement("line", { x1: tickX, y1: top - 8, x2: tickX, y2: axisY - 5, class: "gap-grid" }),
+          svgElement("text", { x: tickX, y: axisY + 15, "text-anchor": "middle", class: "gap-tick" }, currency.format(value))
+        );
+      }
+
+      results.forEach((result, index) => {
+        const centerY = top + index * rowHeight + rowHeight / 2;
+        const isLargestGap = result === largestGap;
+        const medianX = x(result.median);
+        const meanX = x(result.mean);
+        svg.append(
+          svgElement("text", {
+            x: labelX,
+            y: centerY + 4,
+            "text-anchor": "end",
+            class: isLargestGap ? "city-label city-label-highlight" : "city-label"
+          }, result.city),
+          svgElement("line", {
+            x1: medianX,
+            y1: centerY,
+            x2: meanX,
+            y2: centerY,
+            class: isLargestGap ? "gap-connector-highlight" : "gap-connector"
+          })
+        );
+        for (const [value, pointClass, label] of [
+          [result.median, "gap-median", "Median"],
+          [result.mean, "gap-mean", "Mean"]
+        ]) {
+          const point = svgElement("circle", { cx: x(value), cy: centerY, r: 6, class: pointClass });
+          point.append(svgElement("title", {}, `${result.city} ${label}: ${currency.format(value)}`));
+          svg.append(point);
+        }
+      });
+
+      svg.append(svgElement("text", {
+        x: plotStart + plotWidth / 2,
+        y: height - 4,
+        "text-anchor": "middle",
+        class: "gap-axis-title"
+      }, "Sale price (USD)"));
+    }
+
     function drawSlope(svg, results) {
       const width = 1120;
       const top = 56;
@@ -1331,7 +1420,7 @@
       q2Winner.textContent = gapLeader.city;
       q2Answer.replaceChildren(
         q2Winner,
-        document.createTextNode(` has the largest mean-to-median gap: its mean is ${percent.format(gapLeader.gapPercent)}% above its median (${preciseCurrency.format(gapLeader.mean)} versus ${currency.format(gapLeader.median)}). A few unusually high recorded prices pull the mean upward: ${gapLeader.city} includes ${leadingHighPrices} sale${leadingHighPrices === 1 ? "" : "s"} above $5 million, including one at ${currency.format(highestSale)}. The median is less affected by extreme values because it depends on the middle sale, not the size of the highest prices.`)
+        document.createTextNode(` has the largest mean-to-median gap: its mean is ${percent.format(gapLeader.gapPercent)}% above its median (${preciseCurrency.format(gapLeader.mean)} versus ${currency.format(gapLeader.median)}). The gap is largely driven by ${leadingHighPrices} recorded sale${leadingHighPrices === 1 ? "" : "s"} above $5 million, including one at ${currency.format(highestSale)}; the data description notes that some extreme prices may be implausible. Those high values pull the mean upward, while the median is based on the middle sale and is less sensitive to the upper tail.`)
       );
       drawBars(
         document.getElementById("median-chart"),
@@ -1342,14 +1431,7 @@
         "Median valid sale price for each city, sorted from highest to lowest",
         winner
       );
-      drawBars(
-        document.getElementById("gap-chart"),
-        gapRanked,
-        "gapPercent",
-        value => `${percent.format(value)}%`,
-        "bar-gap",
-        "Mean sale price above the median, as a percentage of the median, for each city"
-      );
+      drawMeanMedianDumbbell(document.getElementById("gap-chart"), gapRanked, gapLeader);
 
       const tableBody = document.getElementById("mean-median-table");
       for (const result of gapRanked) {
