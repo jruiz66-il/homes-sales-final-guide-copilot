@@ -884,6 +884,34 @@
         <p id="q10-answer" class="answer" aria-live="polite"></p>
         <p class="method-note">A sale qualifies when its campus area matches the selection, its sale_price is from $10,000 to $5,000,000 inclusive and does not exceed the entered maximum budget, and its beds value is at least the selected minimum. The median uses miles_to_campus for all qualifying sales. Results and the bar chart update automatically as the selections change.</p>
       </section>
+      <section id="insights" aria-labelledby="insights-heading">
+        <p class="section-kicker">Insights</p>
+        <h2 id="insights-heading">Insights</h2>
+        <section aria-labelledby="insight-p1-heading">
+          <p class="section-kicker">P1</p>
+          <h3 id="insight-p1-heading">Data Quality: impossible sale prices</h3>
+          <p>The data description warns that 40 recorded sales are below $10,000 (including four below $1,000, one of them $0), while 31 exceed $5,000,000, with the highest at $81,510,000. I retained only sale prices from $10,000 through $5,000,000, inclusive, for the filtered results and excluded the other 71 sales from those calculations. I did not change, estimate, or impute any prices. City comparisons group by city and state and rank unrounded means or medians. The table compares all recorded sales with the filtered set. Filtering reduced the overall mean by $8,408.24, from $509,380.43 to $500,972.19, while the median stayed at $410,000. Davis, CA remained the highest-ranked city by both mean and median; the top three for both measures stayed Davis, Pittsboro, and Chapel Hill. Chapel Hill’s mean fell by $13,292.87 and its median by $1,000, but the leading-city rankings did not change. The rule therefore moderated the overall average and some city results without moving the median or the leaders. Existing analyses explicitly marked as using all rows remain unfiltered; price analyses using the stated valid-price rule exclude out-of-range sales.</p>
+          <div class="table-wrap">
+            <table>
+              <caption>Sale-price summary before and after applying the inclusive $10,000–$5,000,000 rule</caption>
+              <thead>
+                <tr><th scope="col">Price scope</th><th scope="col">Sales</th><th scope="col">Mean</th><th scope="col">Median</th><th scope="col">Highest mean</th><th scope="col">Highest median</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">All recorded prices</th><td>35,442</td><td>$509,380.43</td><td>$410,000</td><td>Davis, CA — $976,896.14</td><td>Davis, CA — $889,000</td></tr>
+                <tr><th scope="row">$10,000–$5,000,000 inclusive</th><td>35,371</td><td>$500,972.19</td><td>$410,000</td><td>Davis, CA — $976,896.14</td><td>Davis, CA — $889,000</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section aria-labelledby="insight-p2-heading">
+          <p class="section-kicker">P2</p>
+          <h3 id="insight-p2-heading">Working with a coding agent</h3>
+          <blockquote>
+            <p>This was the first time I have worked with a coding agent to perform analysis on data. Overall, I really liked to work with an AI agent, the process was more simple than I thought and it made me realize it is actually easy to work with one. While performing analysis on the data, I was surprised how you can ask it to do multiple things at once with just a single command. I have previously worked with analyzing, and it took a while to do different steps when analyzing data. For example, first I had to clean the data using SQL and then utilize python to perform analysis on the data and then use another type of website such as hugging face to implement interactivity for the data. However, with the AI agent, I was able to do all of that easily and be able to include an interactive dashboard of the United States showcasing the different campuses. One of the main concerns I had was that I could not see how the AI agent was impacting the data, since I was providing a command, I would then merge so then I can see how it looked like on the website, and that was the only time I could see if it did the right thing I wanted it to do. Compared to when I’m manually merging or removing data from a dataset, I can see if all the values were removed and if there are any other values that shouldn’t be there. One thing that I didn’t like about the AI agent is that you could be as specific as you can because you can still get the wrong output even after verifying and then have to cancel it after it provided you the view of how it was going to look like. I had an instance where I was already low on credits, and I commanded where there were some charts that are scrollable and I wanted to remove that feature but I wanted to ensure that you can see the charts on a different device. After being provided a snippet of how it would look liked, I realized it was not what I wanted and stopped it. However, it still ended up taking 13 of my credits even if I didn't utilize and merge the result.</p>
+          </blockquote>
+        </section>
+      </section>
       <section id="data-methods" class="reference-section" aria-labelledby="data-methods-heading">
         <p class="section-kicker">Reference</p>
         <h2 id="data-methods-heading">Data and methods</h2>
